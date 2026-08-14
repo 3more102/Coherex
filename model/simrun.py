@@ -65,16 +65,22 @@ def simpath(p):
     return p.replace("\\", "/")
 
 
-# The WSL host is driven through one long-lived shell per worker thread rather
-# than a fresh `wsl.exe` per command.  Spawning wsl.exe costs ~125 ms while the
+# The WSL host is driven through a pool of long-lived shells rather than a
+# fresh `wsl.exe` per command.  Spawning wsl.exe costs ~125 ms while the
 # simulation it wraps costs ~60 ms, and at regression scale - 172 runs per
 # mutant, twelve mutants - that overhead is paid thousands of times.  Holding
-# the shell open also collapses the run-to-run spread (18.3 s -> 1.3 s on the
+# the shells open also collapses the run-to-run spread (18.3 s -> 1.3 s on the
 # same 172-run workload), which is what makes a timing here worth quoting.
+#
+# A pool rather than one shell per thread: regress() builds a fresh
+# ThreadPoolExecutor on every call and mutate.py calls it twelve times, so
+# thread-local shells would strand eight of them per call and finish a campaign
+# with ~100 live bash processes.  Nothing is kept between commands - each one
+# cd's for itself - so any caller can borrow any shell.
 _SENTINEL = "__COHEREX_RC__"
-_shell_tls = threading.local()
-_shells = []
-_shells_lock = threading.Lock()
+_pool = queue.LifoQueue()                # idle shells, reused across campaigns
+_live = []
+_live_lock = threading.Lock()
 
 
 def _drain(stdout, q):
@@ -85,7 +91,11 @@ def _drain(stdout, q):
 
 
 class _Shell:
-    """A persistent bash on the simulator host, plus its reader thread."""
+    """A persistent bash on the simulator host, plus its reader thread.
+
+    Login (`-l`) so PATH is what `bash -lc` used to give us; the profile cost
+    is now paid once per shell instead of once per simulation.
+    """
 
     def __init__(self):
         self.proc = subprocess.Popen(
@@ -97,37 +107,32 @@ class _Shell:
                          daemon=True).start()
 
 
-def _shell():
-    """This thread's shell, created on first use and after a kill.
-
-    Login (`-l`) so PATH is what `bash -lc` used to give us; the profile cost
-    is now paid once per thread instead of once per simulation.
-    """
-    sh = getattr(_shell_tls, "sh", None)
-    if sh is not None and sh.proc.poll() is None:
-        return sh
-    sh = _Shell()
-    _shell_tls.sh = sh
-    with _shells_lock:
-        _shells.append(sh.proc)
-    return sh
-
-
-def _kill_shell():
-    """Drop this thread's shell so the next call builds a fresh one."""
-    sh = getattr(_shell_tls, "sh", None)
-    if sh is not None:
+def _acquire():
+    """Borrow an idle shell, opening one only if none is free."""
+    while True:
         try:
-            sh.proc.kill()
-        except Exception:
-            pass
-    _shell_tls.sh = None
+            sh = _pool.get_nowait()
+        except queue.Empty:
+            sh = _Shell()
+            with _live_lock:
+                _live.append(sh.proc)
+            return sh
+        if sh.proc.poll() is None:
+            return sh                    # else: died while idle, take another
+
+
+def _discard(sh):
+    """Retire a shell instead of returning it to the pool."""
+    try:
+        sh.proc.kill()
+    except Exception:
+        pass
 
 
 @atexit.register
 def _close_shells():
-    with _shells_lock:
-        for proc in _shells:
+    with _live_lock:
+        for proc in _live:
             try:
                 proc.kill()
             except Exception:
@@ -141,37 +146,57 @@ def _sh(cmdline, timeout=1800, cwd=None):
                            timeout=timeout, cwd=cwd or ROOT)
         return r.returncode, r.stdout, r.stderr
 
-    sh = _shell()
     wd = simpath(cwd or ROOT)
     # `{ ...; } 2>&1` so stderr is captured for every command in a compound
     # line and not just the last one, and $? is saved before anything else can
     # overwrite it.  The sentinel is not given a line of its own; it is located
     # anywhere in the line instead, so a command whose output has no trailing
     # newline still comes back byte-for-byte as subprocess.run returned it.
-    sh.proc.stdin.write(f"cd {wd} && {{ {cmdline} ; }} 2>&1; __rc=$?; "
-                        f"echo \"{_SENTINEL} $__rc\"\n")
-    sh.proc.stdin.flush()
-
-    # The timeout is enforced from here rather than by wrapping the command in
-    # WSL's `timeout`, because a wrapper only works for real executables -
-    # `timeout 1800 exit 7` dies with "command not found" - and _sh has always
-    # accepted an arbitrary shell command line.
-    out = []
+    payload = (f"cd {wd} && {{ {cmdline} ; }} 2>&1; __rc=$?; "
+               f"echo \"{_SENTINEL} $__rc\"\n")
     deadline = time.monotonic() + timeout
-    while True:
+
+    # Two attempts, because a pooled shell can be dead before it is handed out
+    # - `wsl --shutdown` or a WSL idle timeout takes every one of them down at
+    # once, and Popen.poll() lags a kill besides.  The retry is confined to
+    # shells that died without producing a byte, so no command can run twice.
+    for attempt in (0, 1):
+        sh = _acquire()
         try:
-            line = sh.q.get(timeout=max(0.0, deadline - time.monotonic()))
-        except queue.Empty:
-            _kill_shell()
-            raise subprocess.TimeoutExpired(cmdline, timeout)
-        if line is None:
-            _kill_shell()
+            sh.proc.stdin.write(payload)
+            sh.proc.stdin.flush()
+        except (BrokenPipeError, OSError, ValueError):
+            _discard(sh)
+            if attempt == 0:
+                continue
             raise RuntimeError("coherex: persistent WSL shell died")
-        idx = line.find(_SENTINEL)
-        if idx >= 0:
-            out.append(line[:idx])       # tail of a newline-less last line
-            return int(line[idx:].split()[1]), "".join(out), ""
-        out.append(line)
+
+        # The timeout is enforced from here rather than by wrapping the command
+        # in WSL's `timeout`, because a wrapper only works for real executables
+        # - `timeout 1800 exit 7` dies with "command not found" - and _sh has
+        # always accepted an arbitrary shell command line.
+        out = []
+        while True:
+            try:
+                line = sh.q.get(timeout=max(0.0, deadline - time.monotonic()))
+            except queue.Empty:
+                # Its output would arrive interleaved with the next command's,
+                # so the shell is retired rather than returned to the pool.
+                _discard(sh)
+                raise subprocess.TimeoutExpired(cmdline, timeout)
+            if line is None:
+                _discard(sh)
+                break                    # died: retry below if nothing ran
+            idx = line.find(_SENTINEL)
+            if idx >= 0:
+                out.append(line[:idx])   # tail of a newline-less last line
+                _pool.put(sh)
+                return int(line[idx:].split()[1]), "".join(out), ""
+            out.append(line)
+
+        if attempt == 0 and not out:
+            continue
+        raise RuntimeError("coherex: persistent WSL shell died")
 
 
 # ---------------------------------------------------------------------------
