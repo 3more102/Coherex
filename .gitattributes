@@ -1,0 +1,4 @@
+# Git on Windows checks these out with CRLF by default, which breaks a Makefile
+# recipe and a #!/usr/bin/env bash script the moment the repo is cloned on Linux
+# or a CI runner.  Store and check out everything with LF.
+* text=auto eol=lf
