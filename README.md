@@ -21,8 +21,8 @@ A coherence protocol has two kinds of bug, and they need opposite tools.
 
 A **specification** bug means the state table itself is wrong — every faithful
 implementation of it is equally broken, and no amount of simulation will tell you
-so. A **implementation** bug means the table is right and the RTL does not follow
-it. Simulation cannot find the first and is the only thing that finds the second.
+so. An **implementation** bug means the table is right and the RTL does not
+follow it. Simulation cannot find the first and is the only thing that finds the second.
 
 | | Question | Method |
 |---|---|---|
