@@ -36,6 +36,11 @@ environment did not complain. Only Layer 3 shows it *can*.
 
 ## Results
 
+**Full breakdown — every test, bin and mutant — in [docs/RESULTS.md](docs/RESULTS.md).**
+The summary below is the headline; that document has the per-test outcome
+diversity table, the per-mutant kill grades, and the counterexample lengths for
+all 10 Layer 0 defects.
+
 Every number below is reproduced by `make -C sim all`, and by CI on every push.
 The three badges above are three separate workflows, one per layer, so a failure
 names itself without anyone opening a log. Coverage and mutation are **gates**,
@@ -124,6 +129,14 @@ tb/       BFMs, invariant checkers, coverage collector
 sim/      Makefile, Icarus script, ModelSim script
 docs/     SPEC.md, VERIF_PLAN.md, RESULTS.md
 ```
+
+## Documentation
+
+| | |
+|---|---|
+| [docs/RESULTS.md](docs/RESULTS.md) | Every measured result, with the reasoning behind each number — and the bugs, stimulus bugs and mutation survivors that were found on the way to them. |
+| [docs/SPEC.md](docs/SPEC.md) | The protocol the RTL, the model checker and the checkers all implement: states, phases, the four rules, the invariants, and the memory model. |
+| [docs/VERIF_PLAN.md](docs/VERIF_PLAN.md) | What each layer is for, why there are four of them, what CI runs, and where the coverage is knowingly thin. |
 
 ## Running it
 
