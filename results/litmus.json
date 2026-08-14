@@ -1,6 +1,6 @@
 {
   "built": true,
-  "image": "C:\\Users\\omar\\Downloads\\coherex\\sim\\build\\coherex.vvp",
+  "image": "/mnt/c/Users/omar/Downloads/coherex/sim/build/coherex.vvp",
   "defines": [],
   "configs": [
     [
@@ -412,7 +412,7 @@
       "fails": [],
       "outcomes": 10,
       "sc_legal": 162,
-      "note": "Dirty eviction racing three owners: core 0 is in MI with a PUTM pending when a GETM snoops it (rule R2).  Directed at the one coverage bin the rest of the catalog never reached.",
+      "note": "Dirty eviction racing a single contender: core 0 sits in MI with a PUTM pending when core 1's GETM snoops it (rule R2). Directed at the one coverage bin the catalog never reached.",
       "program": "<EVICTRACE/set: ST[0x000]=1 ; ST[0x010]=2 ; ST[0x000]=3 ; ST[0x010]=4 ; ST[0x000]=5 ; ST[0x010]=6 | ST[0x000]=7 ; ST[0x000]=8 ; ST[0x000]=9 ; ST[0x000]=10 ; ST[0x000]=11 | ST[0x020]=12 ; ST[0x020]=13 ; ST[0x020]=14 ; r0=LD[0x000] | ST[0x030]=15 ; ST[0x030]=16 ; ST[0x030]=17 ; r1=LD[0x000]>"
     },
     "RAND0000/sep": {
@@ -678,6 +678,6 @@
   },
   "cycles": 96362,
   "txns": 3411,
-  "seconds": 173.7,
+  "seconds": 224.8,
   "pass": true
 }

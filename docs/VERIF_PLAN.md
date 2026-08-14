@@ -183,11 +183,16 @@ Questa, VCS or Xcelium is what would make it a checker.
 `.github/workflows/regression.yml` runs the layers as three independent jobs on
 every push and pull request:
 
-| Job | Runs | Needs a simulator |
-|---|---|---|
-| `model` | encoding cross-check, Layer 0, SC oracle self-test | no |
-| `litmus` | Layer 2 full 13-config sweep, then functional coverage | yes |
-| `mutation` | Layer 3, all mutants, 4 configs each | yes |
+| Job | Runs | Needs a simulator | Wall clock |
+|---|---|---|---|
+| `model` | encoding cross-check, Layer 0, SC oracle self-test | no | 7 s |
+| `litmus` | Layer 2 full 13-config sweep, then functional coverage | yes | 51 s |
+| `mutation` | Layer 3, all mutants, 4 configs each | yes | 110 s |
+
+The whole thing is under two minutes wall clock, which is why none of it is
+sampled down or moved to a nightly. Timings are from run #1 on `ubuntu-latest`
+with `iverilog` from apt; the generous `timeout-minutes` values are headroom for
+a slower runner, not an expectation.
 
 They are separate jobs rather than steps in one because they answer different
 questions and fail for different reasons: a red X should say *which layer*
