@@ -34,31 +34,19 @@ follow it. Simulation cannot find the first and is the only thing that finds the
 Layer 3 is what makes the rest mean anything. Layers 0–2 going green proves the
 environment did not complain. Only Layer 3 shows it *can*.
 
-```mermaid
-flowchart TD
-    SPEC["<b>model/mesi_spec.py</b><br/>the protocol, as data<br/><i>single source of truth</i>"]
-
-    L0["<b>Layer 0</b> — is the protocol correct?<br/>exhaustive BFS · no RTL, no simulator<br/>110 / 520 / 2,330 states · 10 of 10 defects rejected"]
-
-    RTL["<b>rtl/</b><br/>4 × MESI L1 + atomic snoop bus + memory"]
-
-    L1["<b>Layer 1</b> — does the RTL follow it?<br/>SWMR · EXCL · DV1 · DV2 · VAL · R1 · R2 · FAIR<br/>checked every cycle"]
-
-    L2["<b>Layer 2</b> — does it implement SC?<br/>litmus tests judged against an exhaustive SC oracle<br/>and po/rf/co/fr acyclicity · 55 of 55 tests, 715 runs"]
-
-    COV["<b>functional coverage</b> — was any of it stressed?<br/>81 of 85 legal bins · group F 12 of 12<br/>a protocol-illegal bin hit is a failure, not a gap"]
-
-    L3["<b>Layer 3</b> — would any of this notice a bug?<br/>11 realistic defects compiled into the RTL, each facing<br/>the same regression the clean design passed · 11 of 11 killed"]
-
-    SPEC --> L0
-    SPEC -.->|"names every state, command and bin"| COV
-    L0 -->|"protocol proven before the RTL exists"| RTL
-    RTL --> L1
-    L1 --> L2
-    L2 --> COV
-    L2 --> L3
-    L3 -.->|"a survivor is a hole in the verification, not a score"| L1
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/layers-dark.svg">
+  <img src="docs/img/layers-light.svg" width="680"
+       alt="Flowchart. model/mesi_spec.py, the protocol as data and the single
+            source of truth, feeds Layer 0 and also names every coverage bin.
+            Layer 0 proves the protocol by exhaustive BFS before the RTL exists.
+            The RTL feeds Layer 1 (SWMR, EXCL, DV1, DV2, VAL, R1, R2 and FAIR
+            checked every cycle), which feeds Layer 2 (litmus tests judged
+            against an exhaustive SC oracle), which feeds both functional
+            coverage and Layer 3. Layer 3 compiles 11 realistic defects into the
+            RTL and points back at Layer 1: a surviving mutant is a hole in the
+            verification, not a score.">
+</picture>
 
 The two arrows worth following are the dotted ones. `mesi_spec.py` is the only
 place a state is named, so the model checker, the RTL defines and the coverage
@@ -160,6 +148,8 @@ tb/       BFMs, invariant checkers, coverage collector
   sva/    a SystemVerilog restatement of the rules (see the caveat below)
 sim/      Makefile, Icarus script, ModelSim script
 docs/     SPEC.md, VERIF_PLAN.md, RESULTS.md
+  img/    the layer diagram: layers.mmd is the source, the two .svg files
+          are what the README shows (light and dark)
 ```
 
 ## Documentation
