@@ -1,0 +1,144 @@
+name: regression
+
+# The four layers run as separate jobs on purpose.  They answer different
+# questions, they fail for different reasons, and a red X should say which one
+# broke without anybody opening the log:
+#
+#   model      is the protocol correct, and do the RTL and the Python model
+#              still agree on what the encodings mean?  No simulator needed.
+#   litmus     does the RTL implement sequential consistency, and does the
+#              regression still reach the coverage bins that make it meaningful?
+#   mutation   would any of the above actually notice a bug?
+#
+# `model` is deliberately not a dependency of the other two. It is the fastest
+# job by two orders of magnitude, but making the slow jobs wait on it would
+# only serialise the run without catching anything earlier.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A second push to the same branch makes the first run's result irrelevant.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------
+  # Layer 0 + the encoding cross-check + the SC oracle's self-test.
+  # Pure Python, no simulator, no dependencies. Seconds.
+  # ---------------------------------------------------------------------
+  model:
+    name: Layer 0 - protocol model check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # Runs first: if the RTL and the model have drifted on what ST_MI means,
+      # every layer below keeps passing while checking the wrong states.
+      - name: Encoding cross-check (RTL defines vs mesi_spec.py)
+        working-directory: model
+        run: python check_encodings.py
+
+      - name: Exhaustive protocol model check
+        working-directory: model
+        run: python mesi_model_check.py
+
+      # Proves the oracle reproduces the published outcome counts for the
+      # classic litmus tests. The oracle is the reference the whole of Layer 2
+      # is judged against, so it does not get to go unchecked.
+      - name: SC oracle self-test
+        working-directory: model
+        run: python sc_oracle.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: layer0-results
+          path: results/layer0.json
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------------
+  # Layer 2 + functional coverage.
+  # ---------------------------------------------------------------------
+  litmus:
+    name: Layer 2 - litmus regression + coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq iverilog
+          iverilog -V | head -1
+
+      # The full 13-configuration sweep, not a subset. Trimming it would be
+      # false economy: the R2_MI_GETM coverage bin is reachable from exactly
+      # one configuration in the sweep, so a shortened run would fail the
+      # coverage gate below anyway - correctly.
+      - name: Litmus regression
+        working-directory: model
+        run: python run_litmus.py -r 12 -j $(nproc)
+
+      # Fails on an uncovered required bin AND on a hit to a protocol-illegal
+      # bin, so this is a gate rather than a report.
+      - name: Functional coverage
+        working-directory: model
+        run: python coverage.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: litmus-results
+          path: |
+            results/litmus.json
+            results/coverage.json
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------------
+  # Layer 3. This is the job that makes the other two mean something.
+  # ---------------------------------------------------------------------
+  mutation:
+    name: Layer 3 - mutation qualification
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq iverilog
+
+      # -c 4 rather than the full sweep: 11 mutants each facing 13
+      # configurations is ~7,300 simulations, and the extra configurations buy
+      # nothing here. mutate.py runs the clean design over the SAME reduced
+      # sweep first, so a kill still means "this environment caught it and let
+      # the good design through", which is the only comparison that matters.
+      #
+      # Anything less than 11/11 fails the job. A survivor is a hole in the
+      # verification, not a tolerable score.
+      - name: Mutation qualification
+        working-directory: model
+        run: python mutate.py -c 4 -j $(nproc)
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-results
+          path: results/mutation.json
+          if-no-files-found: warn

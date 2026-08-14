@@ -178,6 +178,39 @@ Questa, VCS or Xcelium is what would make it a checker.
 
 ---
 
+## Continuous integration
+
+`.github/workflows/regression.yml` runs the layers as three independent jobs on
+every push and pull request:
+
+| Job | Runs | Needs a simulator |
+|---|---|---|
+| `model` | encoding cross-check, Layer 0, SC oracle self-test | no |
+| `litmus` | Layer 2 full 13-config sweep, then functional coverage | yes |
+| `mutation` | Layer 3, all mutants, 4 configs each | yes |
+
+They are separate jobs rather than steps in one because they answer different
+questions and fail for different reasons: a red X should say *which layer*
+broke before anyone opens a log. `model` is not made a dependency of the other
+two — it is faster by two orders of magnitude, but gating the slow jobs on it
+would only serialise the run without catching anything sooner.
+
+Two of these are gates rather than reports, which is the point:
+
+* **Coverage fails the build** on an uncovered required bin *or* on a hit to a
+  protocol-illegal bin. The second case is a functional failure that no other
+  check would notice.
+* **Mutation fails the build on a single survivor.** There is no passing score
+  below 11/11: a survivor is a hole in the verification, not a tolerable number.
+
+The litmus job runs the **full** sweep rather than a subset. Trimming it would
+be false economy — `R2_MI_GETM` is reachable from exactly one configuration, so
+a shortened run would fail the coverage gate anyway, and correctly. The mutation
+job does use a reduced 4-config sweep, because 11 mutants × 13 configurations is
+~7,300 simulations for no additional signal; `mutate.py` runs the clean design
+over the same reduced sweep first, so a kill still means "this environment
+caught the mutant and passed the good design".
+
 ## Bugs found in the design under test
 
 Not injected — found.
