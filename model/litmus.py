@@ -41,6 +41,20 @@ ADDR_MAPS = {
 }
 
 
+def line_idx(addr):
+    """Cache set index, decoded exactly as rtl/coherex_defs.vh does."""
+    return (addr >> 1) & 0x7
+
+
+def line_tag(addr):
+    return (addr >> 4) & 0x3F
+
+
+def conflicts(a, b):
+    """Do a and b land in the same set with different tags (a conflict miss)?"""
+    return line_idx(a) == line_idx(b) and line_tag(a) != line_tag(b)
+
+
 class Op:
     __slots__ = ("kind", "addr", "reg", "val")
 
@@ -226,6 +240,41 @@ def build_catalog(mapname="sep"):
         note="Every core reads x into S and then upgrades.  This is the test "
              "that opens the SM window on all four caches at once, which is "
              "exactly what rule R1 exists for."))
+
+    # ---- Directed: the MI window, rule R2's second half --------------------
+    # Functional coverage is what asked for this test.  Everything above left
+    # the R2_MI_GETM bin at zero: MI is only entered by evicting a DIRTY line,
+    # and no other test evicts a dirty line while another core is trying to
+    # take ownership of it.
+    #
+    # Core 0 alternates x and y, which collide under the "set" map: every y
+    # store evicts a dirty x, parking core 0 in MI with a PUTM pending.  Core 1
+    # - and only core 1 - contends for x, so one of its GETMs can be granted
+    # while core 0 still sits in MI.  Core 0 must then supply the dirty line
+    # AND cancel its writeback; letting the PUTM through would clobber the new
+    # owner.
+    #
+    # Exactly one contender is deliberate and counter-intuitive.  MI is only
+    # reachable if core 0 still HOLDS x dirty at the moment it evicts, and
+    # every extra core storing to x just steals the line away first, so core
+    # 0's later store finds an invalid frame and never evicts anything at all.
+    # Putting all four cores on x covered R2_MI_GETS and left R2_MI_GETM at
+    # zero.  Cores 2-3 are given unrelated traffic instead: their job is to
+    # keep the bus busy so core 0's PUTM has to queue, which is the only way
+    # core 1's GETM can be granted ahead of it.
+    #
+    # It is only added for maps where x and y actually conflict; in "sep" and
+    # "line" the same program would just be another four-writer test.
+    if conflicts(x, y):
+        T.append(LitmusTest(
+            "EVICTRACE",
+            [[ST(x), ST(y), ST(x), ST(y), ST(x), ST(y)],
+             [ST(x), ST(x), ST(x), ST(x), ST(x)],
+             [ST(z), ST(z), ST(z), LD(x, 0)],
+             [ST(w), ST(w), ST(w), LD(x, 1)]], [x, y, z, w],
+            note="Dirty eviction racing a single contender: core 0 sits in MI "
+                 "with a PUTM pending when core 1's GETM snoops it (rule R2). "
+                 "Directed at the one coverage bin the catalog never reached."))
 
     for t in T:
         t.name = f"{t.name}/{mapname}"

@@ -4,6 +4,9 @@
 # Every target below is a layer of the verification, in the order they are
 # meant to be trusted.  `make all` runs the whole thing and is what CI runs.
 #
+#   make encodings  cross-check the RTL `defines against mesi_spec.py - runs
+#                   first because a drifted encoding makes every layer below
+#                   it pass while checking the wrong thing
 #   make model      Layer 0 - exhaustive protocol model check (no RTL, no
 #                   simulator; pure Python BFS over the state space)
 #   make selftest   the SC oracle checking itself against known litmus results
@@ -16,15 +19,22 @@
 #============================================================================
 ROOT   := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))/..
 MODEL  := $(ROOT)/model
-PY     ?= python
+# Prefer python3: a WSL/Linux box typically has only `python3`, while a Windows
+# Python install typically has only `python`, and this flow is routinely run
+# from both.
+PY     ?= $(shell command -v python3 2>/dev/null || command -v python 2>/dev/null || echo python)
 
 # Passed through to the litmus driver: make litmus JOBS=16 RAND=40
 JOBS   ?= 8
 RAND   ?= 12
 
-.PHONY: all model selftest litmus cov mutate smoke clean
+.PHONY: all encodings model selftest litmus cov mutate smoke clean
 
-all: model selftest litmus cov mutate
+all: encodings model selftest litmus cov mutate
+
+encodings:
+	@echo "== RTL / model encoding cross-check =="
+	@cd $(MODEL) && $(PY) check_encodings.py
 
 model:
 	@echo "== Layer 0: exhaustive protocol model check =="

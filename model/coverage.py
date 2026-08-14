@@ -91,12 +91,24 @@ def _legal_transition(a, b):
 
 
 def _legal_snoop(state, cmd):
-    """Can a cache in `state` be snooped by `cmd`?"""
+    """Can a cache in `state` OBSERVE `cmd` on the bus for its own line?
+
+    Group C samples every cache that has the line allocated while a command
+    goes by, so a PUTM shows up here even though no cache responds to one.
+    That is worth keeping rather than filtering out, because which states can
+    coexist with a PUTM is itself an invariant: a PUTM comes from a cache in
+    MI, which got there from M, and M excludes every other copy.  So the only
+    caches that may see a PUTM for their line are ones that have allocated the
+    frame but hold no data yet - IS and IM.  Any state in HAS_DATA appearing
+    here means two caches held the line while one of them owned it dirty.
+    """
     if cmd == S.NONE:
         return False
+    if state == S.I:
+        return False                      # I is invisible to snoops
     if cmd == S.PUTM:
-        return False                      # a writeback is not snooped
-    return state != S.I                   # I is invisible to snoops
+        return state not in S.HAS_DATA    # only IS / IM may coexist with it
+    return True
 
 
 def _legal_bus(cmd, shared, supplied):
@@ -107,13 +119,15 @@ def _legal_bus(cmd, shared, supplied):
         # Nobody responds to a writeback: it can neither be shared nor supplied.
         return not shared and not supplied
     if cmd == S.UPG:
-        # The requester already holds a valid copy, so no cache supplies data.
+        # The requester holds the line in S, so no other cache can be in M or
+        # MI, and only those states supply data.  supplied=1 on an UPG would
+        # mean a sharer and an owner coexisted.
         return not supplied
-    if cmd == S.GETM:
-        # An invalidating request leaves nobody retaining a copy (rule R4), so
-        # `shared` must be low; data may come from an owner or from memory.
-        return not shared
-    return True                           # GETS: all four combinations legal
+    # GETS and GETM: all four combinations are legal.  In particular
+    # GETM + shared=1 is normal, not a violation - `shared` is evaluated from
+    # the PRE-transition state during PH_REQ, so sharers assert it in the same
+    # transaction that goes on to invalidate them at PH_SNP.
+    return True
 
 
 def _legal_local(dst, is_write):

@@ -1,0 +1,164 @@
+# Coherex
+
+A four-layer verification environment for a 4-core snoopy **MESI** cache-coherence
+cluster: exhaustive protocol model checking before the RTL exists, cycle-accurate
+invariant checkers, litmus tests judged against an exhaustive
+sequential-consistency oracle, and mutation qualification that proves the whole
+thing can actually fail.
+
+The design under test is a means to an end. **The deliverable is the
+verification.**
+
+---
+
+## Why four layers
+
+A coherence protocol has two kinds of bug, and they need opposite tools.
+
+A **specification** bug means the state table itself is wrong — every faithful
+implementation of it is equally broken, and no amount of simulation will tell you
+so. A **implementation** bug means the table is right and the RTL does not follow
+it. Simulation cannot find the first and is the only thing that finds the second.
+
+| | Question | Method |
+|---|---|---|
+| **Layer 0** | Is the protocol correct? | exhaustive BFS over the state space, in Python, before any RTL |
+| **Layer 1** | Does the RTL follow it? | invariant checkers reading cache state every cycle |
+| **Layer 2** | Does the cluster implement SC? | litmus tests vs an exhaustive SC oracle + axiomatic graph check |
+| **Layer 3** | Would any of this notice a bug? | mutation qualification against a catalog of real defects |
+
+Layer 3 is what makes the rest mean anything. Layers 0–2 going green proves the
+environment did not complain. Only Layer 3 shows it *can*.
+
+## Results
+
+Every number below is reproduced by `make -C sim all`.
+
+**Layer 0 — exhaustive protocol model check**
+
+| Caches | Reachable states | Result |
+|---|---|---|
+| 2 | 110 | PASS |
+| 3 | 520 | PASS |
+| 4 | 2,330 | PASS |
+
+All 10 catalogued defects are rejected by the model's own invariants
+(**10/10**), with counterexample traces 3–7 steps long.
+
+**Layer 2 — litmus regression** — **55/55 tests, 715 runs**, 96,362 cycles,
+3,411 bus transactions. 43 catalog tests (14 shapes × 3 address maps, plus a
+directed eviction race) and 12 randomly generated ones, each replayed across 13
+stall/skew configurations and judged four independent ways.
+
+**Functional coverage** — **81/85 legal bins, 95.3%**, with group F (the
+transient-window corner events) at **12/12**. No illegal bin was ever hit; the
+coverage model treats that as a failure, not a gap.
+
+**Layer 3 — mutation qualification** — **11/11 mutants killed (100%)**, each
+facing the same regression the clean design passed. Two of them survived the
+first run, and neither was fixed by tuning stimulus: each survived because a
+property was not being checked at all, and each produced a new checker (bus
+*fairness* counted in grants rather than cycles, and rules R1/R2 checked
+directly rather than through their eventual data corruption).
+
+## A real bug, found
+
+Not injected — found, by Layer 1's `DV1` invariant:
+
+> A store that hits a line in `M` could commit on the *same clock edge* the bus
+> latched that line's pre-store contents for a snoop. The bus carried the old
+> value away, the cache array kept the new one, and the `M`→`S` demotion one
+> cycle later left two caches sitting in `S` holding **different data** — with
+> rule R3 having already written the stale copy back to memory.
+
+The guard for this existed and covered `PH_SNP`, the cycle the snoop *commits*.
+The response is sampled a cycle earlier, in `PH_REQ`. Layer 0 could not have
+found it: in an atomic model there is no "same edge".
+
+It only became reachable *after* the stimulus was fixed (below). A green
+regression was hiding a real data-corruption bug behind a stimulus bug.
+
+## Outcome diversity is a first-class metric
+
+The regression reports `seen/SC` — how many distinct SC-legal outcomes a test's
+whole sweep actually produced, out of how many are legal. **A litmus test whose
+sweep yields one outcome is not being raced, no matter how green it looks.**
+
+That metric earned its place twice:
+
+1. All four cores were released from a single `start` signal, so every core
+   issued its first request on the same cycle, the round-robin pointer resolved
+   that tie identically every run, and the arbiter then forced strict alternation
+   forever. 42 tests passed. Every one was exercising exactly one interleaving.
+2. The fix — a seeded per-core start stagger — appeared to work and did not.
+   Every seed in the sweep is 16-bit, and the stagger hash read bits *above* the
+   seed's significant range, so core 1 led in every single run and the arbiter
+   pointer seeding (`seed[17:16]`) was constantly zero.
+
+Both were invisible to every pass/fail check in the project. Only the diversity
+column could see them.
+
+## Layout
+
+```
+model/    Layers 0, 2 and 3, plus the coverage model — all Python, no deps
+  mesi_spec.py         the protocol as data; single source of truth
+  mesi_model_check.py  Layer 0 exhaustive BFS + bug rejection
+  litmus.py            test catalog, assembler, random generator
+  sc_oracle.py         exhaustive SC enumeration + axiomatic po∪rf∪co∪fr check
+  run_litmus.py        Layer 2 regression driver
+  coverage.py          functional coverage model and report
+  mutate.py            Layer 3 mutation qualification
+  simrun.py            simulator plumbing (native or WSL Icarus)
+rtl/      the DUT: 4 × MESI L1 + atomic snoop bus + memory (Verilog-2001)
+tb/       BFMs, invariant checkers, coverage collector
+  sva/    a SystemVerilog restatement of the rules (see the caveat below)
+sim/      Makefile, Icarus script, ModelSim script
+docs/     SPEC.md, VERIF_PLAN.md, RESULTS.md
+```
+
+## Running it
+
+Needs Python 3.8+ and Icarus Verilog — no Python packages beyond the standard
+library. On Windows, `model/simrun.py` finds Icarus inside WSL automatically and
+translates the paths, so the Python drivers run natively from Windows while the
+simulator runs in WSL.
+
+```bash
+make -C sim all
+```
+
+Or one layer at a time:
+
+```bash
+make -C sim model      # Layer 0, no simulator needed
+make -C sim litmus     # Layer 2 regression
+make -C sim cov        # coverage report for the last regression
+make -C sim mutate     # Layer 3 mutation qualification
+make -C sim smoke      # fast subset
+```
+
+Git Bash on Windows has no `make`; run the targets from WSL, or call the drivers
+directly — which is how you debug a single point anyway:
+
+```bash
+cd model && python run_litmus.py -k MP --all
+```
+
+## Honest limitations
+
+* **The SVA layer is not evaluated here.** `tb/sva/coherex_sva.sv` compiles and
+  elaborates clean, but ModelSim ASE reports *"System Verilog assertions are
+  supported only in Questasim"* and never evaluates the properties. It is a
+  formal-ready restatement of the rules; the procedural checkers are what carry
+  the verification, and no reported result comes from the SVA.
+* **`IRIW`, `QUAD` and `UPGRACE` reach a minority of their legal outcomes**
+  (5/15, 7/15, 11/256). With four threads the SC-legal set grows factorially
+  while the DUT's reachable schedules are bounded by a 3-cycle atomic bus. The
+  numbers are printed rather than hidden.
+* **Layer 0 is atomic.** It has no arbiter and no clock edges, so it structurally
+  cannot model `BUG_ARB_FIXED_PRIO` or the same-edge bug described above.
+* **Only 3 of 11 mutants are killed black-box.** Seven are killed only by
+  white-box probes into cache arrays that real silicon does not have, and one is
+  a pure liveness kill. `mutate.py` grades kills by class and reports them
+  separately rather than averaging them into a single score.

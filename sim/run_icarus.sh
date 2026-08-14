@@ -22,7 +22,7 @@ RTL="rtl/mesi_l1_cache.v rtl/coherence_bus.v rtl/mem_model.v rtl/coherex_cluster
 TB="tb/core_bfm.v tb/coherence_checker.v tb/bus_protocol_checker.v tb/cov_collector.v tb/tb_cluster.v"
 
 DFLAGS=""
-for d in ${DEFINES:-}; do DFLAGS="$DFLAGS +define+$d"; done
+for d in ${DEFINES:-}; do DFLAGS="$DFLAGS -D$d"; done
 
 cd "$ROOT"
 iverilog -g2005 -Irtl -o "$BUILD/coherex.vvp" $DFLAGS $RTL $TB

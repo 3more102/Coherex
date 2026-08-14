@@ -153,6 +153,20 @@ module tb_cluster;
         .err_count(bus_err), .txn_seen(bus_txn)
     );
 
+    // The SVA layer is optional and guarded: it is SystemVerilog, and the
+    // regression's reference simulator (Icarus) does not support concurrent
+    // assertions.  Compile with -DSVA on a simulator that does - see
+    // sim/modelsim.do.
+`ifdef SVA
+    coherex_sva u_sva (
+        .clk(clk), .rst_n(rst_n), .enable(start),
+        .bus_active(bus_active), .bus_phase(bus_phase), .bus_cmd(bus_cmd),
+        .bus_addr(bus_addr), .bus_src(bus_src), .bus_shared(bus_shared),
+        .dbg_multi_supply(dbg_multi_supply),
+        .dbg_pend(dbg_pend), .dbg_state(dbg_state), .dbg_tag(dbg_tag)
+    );
+`endif
+
     cov_collector u_cov (
         .clk(clk), .rst_n(rst_n), .enable(start),
         .core_req(c_req), .core_we(c_we), .core_addr(c_addr),

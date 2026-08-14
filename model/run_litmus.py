@@ -23,13 +23,14 @@ the order they get harder to fool:
           cycle in po u rf u co u fr.  See sc_oracle.py for why this is not
           redundant with SC_OP.
 
-Each test is replayed across a sweep of (seed, maxd) stall configurations.
-maxd is the jitter knob: 0 runs the cores back-to-back and 15 spreads them
-out, and the interesting transient windows (a cache in SM or MI being snooped)
-only open at particular relative timings.  One config proves nothing; the
-sweep is the point.  The report prints how many distinct SC-legal outcomes the
-sweep actually produced, because a litmus test that only ever yields one
-outcome is not being stressed no matter how green it looks.
+Each test is replayed across a sweep of (seed, maxd, skew) configurations.
+maxd is the inter-op jitter: 0 runs the cores back-to-back and 15 spreads them
+out.  skew staggers when each core starts at all, which matters more - see
+DEFAULT_CONFIGS below.  The interesting transient windows (a cache in SM or MI
+being snooped) only open at particular relative timings, so one config proves
+nothing and the sweep is the point.  The report prints how many distinct
+SC-legal outcomes the sweep actually produced, because a litmus test that only
+ever yields one outcome is not being stressed no matter how green it looks.
 
 One honest caveat, stated because it is easy to hide: the memory half of the
 outcome comes from the testbench's FINALMEM dump, which is the golden model
@@ -85,6 +86,15 @@ DEFAULT_CONFIGS = [
     (27182, 13, 20),
     (1618, 4, 56),
     (8675, 6, 36),
+    # Coverage-directed.  The MI-snooped-by-GETM window (rule R2's second half)
+    # needs core 0's dirty eviction to be decided in the one cycle between a
+    # contender's GETM being granted and its snoop phase; the arbiter is fair,
+    # so a GETM that is already waiting gets served BEFORE the eviction starts
+    # and the window never opens.  A 60-seed sweep of the directed EVICTRACE
+    # test hit it exactly once, here.  This config is pinned so the bin stays
+    # covered; if a change to the cache or the arbiter moves the window, the
+    # coverage report will call the bin out again rather than go quietly green.
+    (2369, 5, 64),
 ]
 
 TIMEOUT_CYCLES = 20000

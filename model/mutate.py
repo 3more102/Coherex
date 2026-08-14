@@ -70,9 +70,18 @@ CHECK_CLASS = {
     "SC_AX": "black-box",   # acyclicity of the observed execution graph
 }
 
+#: Sub-tags of INV that are NOT cache-array probes.  STRV and FAIR are bus
+#: liveness and fairness properties: they read request/grant signals, which are
+#: observable at the pins, so grading them as white-box would understate what
+#: they prove.
+INV_LIVENESS = {"STRV", "FAIR"}
+
 
 def check_class(check):
-    return CHECK_CLASS.get(check.split(":")[0], "other")
+    head, _, tag = check.partition(":")
+    if head == "INV" and tag in INV_LIVENESS:
+        return "liveness"
+    return CHECK_CLASS.get(head, "other")
 
 
 def all_bugs():
@@ -93,9 +102,14 @@ def run_mutant(bug, tests, configs, jobs, cov=False):
 def summarise(bug, rep):
     """Turn a mutant's regression report into a kill record."""
     if not rep.get("built"):
+        # A mutant that does not compile has NOT been qualified.  Reporting it
+        # as "survived" would understate the score; reporting it as "killed"
+        # would overstate it, since nothing was ever run.  It is its own
+        # outcome and it fails the layer until it is fixed.
         return {"bug": bug, "killed": False, "build_failed": True,
-                "detail": "the `ifdef did not compile", "checks": {},
-                "classes": [], "tests_failed": 0, "runs": rep.get("runs", 0)}
+                "grade": "BUILD FAILED", "checks": {}, "classes": [],
+                "build_log": (rep.get("build_log", "") or "").strip()[-400:],
+                "tests_failed": 0, "tests_total": 0, "runs": 0}
 
     checks = dict(rep["checks_failed"])
     killed = bool(checks)
@@ -153,7 +167,9 @@ def qualify(tests, configs=None, jobs=8, bugs=None, verbose=True):
                   f"{rec.get('grade', '-')}")
 
     killed = [r for r in records if r["killed"]]
+    broken = [r for r in records if r.get("build_failed")]
     return {
+        "build_failures": len(broken),
         "baseline_pass": True,
         "tests": len(tests),
         "configs": len(configs),
@@ -185,12 +201,24 @@ def print_report(rep):
     for r in rep["mutants"]:
         chk = ", ".join(f"{k}({v})" for k, v in sorted(r["checks"].items()))
         tag = "BUG_" + r["bug"]
-        print(f"  {tag:<22} {'KILLED' if r['killed'] else 'SURVIVED':<9} "
+        outcome = "NOBUILD" if r.get("build_failed") else \
+                  ("KILLED" if r["killed"] else "SURVIVED")
+        print(f"  {tag:<22} {outcome:<9} "
               f"{r.get('grade', '-'):<14} "
               f"{r['tests_failed']:>3}/{r.get('tests_total', 0):<3}  "
               f"{chk[:60]}")
 
-    survivors = [r for r in rep["mutants"] if not r["killed"]]
+    broken = [r for r in rep["mutants"] if r.get("build_failed")]
+    if broken:
+        print(f"\n  {len(broken)} MUTANT(S) DID NOT COMPILE - these were never "
+              f"qualified at all, and a build\n  failure must never be read as "
+              f"a survival:")
+        for r in broken:
+            print(f"    BUG_{r['bug']}")
+            print(f"      {r.get('build_log', '')}")
+
+    survivors = [r for r in rep["mutants"]
+                 if not r["killed"] and not r.get("build_failed")]
     if survivors:
         print(f"\n  {len(survivors)} SURVIVOR(S) - each one is a hole in the "
               f"verification, not a property of the design:")

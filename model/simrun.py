@@ -80,7 +80,10 @@ def build(defines=(), name="coherex", quiet=True):
     """Compile the cluster + TB.  Returns the image path, or None on failure."""
     os.makedirs(BUILD, exist_ok=True)
     img = os.path.join(BUILD, f"{name}.vvp")
-    dflags = " ".join(f"+define+{d}" for d in defines)
+    # -D, not +define+: iverilog only accepts the +define+ form inside a
+    # command file and treats it as a source filename on the command line,
+    # which fails as "No such file or directory" rather than as a bad option.
+    dflags = " ".join(f"-D{d}" for d in defines)
     cmd = (f"iverilog -g2005 -Irtl -o {simpath(img)} {dflags} "
            + " ".join(RTL + TB))
     rc, out, err = _sh(cmd)

@@ -1,0 +1,241 @@
+{
+  "build_failures": 0,
+  "baseline_pass": true,
+  "tests": 43,
+  "configs": 4,
+  "runs_per_mutant": 172,
+  "mutants": [
+    {
+      "bug": "ARB_FIXED_PRIO",
+      "killed": true,
+      "build_failed": false,
+      "checks": {
+        "INV:FAIR": 12
+      },
+      "classes": [
+        "liveness"
+      ],
+      "grade": "liveness",
+      "tests_failed": 7,
+      "tests_total": 43,
+      "runs": 172,
+      "seconds": 49.1,
+      "description": "Bus arbiter uses fixed priority instead of round-robin, so a high-numbered core can be starved indefinitely.",
+      "rtl_only": true
+    },
+    {
+      "bug": "E_SHARED_SILENT",
+      "killed": true,
+      "build_failed": false,
+      "checks": {
+        "INV:EXCL": 59
+      },
+      "classes": [
+        "white-box"
+      ],
+      "grade": "white-box only",
+      "tests_failed": 5,
+      "tests_total": 43,
+      "runs": 172,
+      "seconds": 48.6,
+      "description": "A cache in E does not assert `shared` on GETS, so two caches end up believing they are exclusive.",
+      "rtl_only": false
+    },
+    {
+      "bug": "GETS_ALWAYS_E",
+      "killed": true,
+      "build_failed": false,
+      "checks": {
+        "INV:EXCL": 8186,
+        "INV:SWMR": 537,
+        "INV:DV1": 533,
+        "INV:UPG": 3
+      },
+      "classes": [
+        "white-box"
+      ],
+      "grade": "white-box only",
+      "tests_failed": 36,
+      "tests_total": 43,
+      "runs": 172,
+      "seconds": 65.3,
+      "description": "Requester ignores `shared` and always installs the line in E.",
+      "rtl_only": false
+    },
+    {
+      "bug": "MI_NO_CANCEL",
+      "killed": true,
+      "build_failed": false,
+      "checks": {
+        "INV:R2": 1
+      },
+      "classes": [
+        "white-box"
+      ],
+      "grade": "white-box only",
+      "tests_failed": 1,
+      "tests_total": 43,
+      "runs": 172,
+      "seconds": 57.3,
+      "description": "MI supplies data but does not cancel its PUTM; the stale writeback later clobbers the new owner's line.",
+      "rtl_only": false
+    },
+    {
+      "bug": "MI_NO_SUPPLY",
+      "killed": true,
+      "build_failed": false,
+      "checks": {
+        "INV:VAL": 1,
+        "INV:DV1": 88,
+        "INV:DV2": 1
+      },
+      "classes": [
+        "white-box"
+      ],
+      "grade": "white-box only",
+      "tests_failed": 1,
+      "tests_total": 43,
+      "runs": 172,
+      "seconds": 43.7,
+      "description": "MI does not supply data to a snooper; the requester takes stale memory data instead.",
+      "rtl_only": false
+    },
+    {
+      "bug": "M_TO_S_NO_WB",
+      "killed": true,
+      "build_failed": false,
+      "checks": {
+        "INV:VAL": 161,
+        "INV:DV1": 11044,
+        "INV:DV2": 113,
+        "SC_OP": 16,
+        "SC_AX:SC": 16
+      },
+      "classes": [
+        "black-box",
+        "white-box"
+      ],
+      "grade": "black-box",
+      "tests_failed": 38,
+      "tests_total": 43,
+      "runs": 172,
+      "seconds": 42.6,
+      "description": "M downgrades to S on GETS without writing back, leaving memory stale.",
+      "rtl_only": false
+    },
+    {
+      "bug": "NO_WB_ON_EVICT",
+      "killed": true,
+      "build_failed": false,
+      "checks": {
+        "INV:VAL": 21,
+        "INV:DV1": 1653,
+        "INV:DV2": 41,
+        "SC_OP": 5,
+        "SC_AX:SC": 5
+      },
+      "classes": [
+        "black-box",
+        "white-box"
+      ],
+      "grade": "black-box",
+      "tests_failed": 7,
+      "tests_total": 43,
+      "runs": 172,
+      "seconds": 28.4,
+      "description": "Dirty M line is dropped silently on eviction (lost write).",
+      "rtl_only": false
+    },
+    {
+      "bug": "SM_NO_DOWNGRADE",
+      "killed": true,
+      "build_failed": false,
+      "checks": {
+        "INV:R1": 23,
+        "INV:SWMR": 69,
+        "INV:UPG": 17,
+        "INV:DV1": 244,
+        "INV:VAL": 1,
+        "INV:DV2": 1
+      },
+      "classes": [
+        "white-box"
+      ],
+      "grade": "white-box only",
+      "tests_failed": 5,
+      "tests_total": 43,
+      "runs": 172,
+      "seconds": 29.1,
+      "description": "SM stays SM when snooped by GETM/UPG (keeps a stale UPG -> upgrades to M without ever fetching the new data).",
+      "rtl_only": false
+    },
+    {
+      "bug": "SNOOP_STALE_SEL",
+      "killed": true,
+      "build_failed": false,
+      "checks": {
+        "INV:VAL": 140,
+        "INV:DV1": 11167,
+        "SC_OP": 19,
+        "SC_AX:SC": 19,
+        "INV:DV2": 16
+      },
+      "classes": [
+        "black-box",
+        "white-box"
+      ],
+      "grade": "black-box",
+      "tests_failed": 39,
+      "tests_total": 43,
+      "runs": 172,
+      "seconds": 30.8,
+      "description": "Requester prefers memory data over cache-supplied data even when an owner responded.",
+      "rtl_only": false
+    },
+    {
+      "bug": "S_NO_INV_ON_GETM",
+      "killed": true,
+      "build_failed": false,
+      "checks": {
+        "INV:SWMR": 3008,
+        "INV:DV1": 4689,
+        "INV:UPG": 11
+      },
+      "classes": [
+        "white-box"
+      ],
+      "grade": "white-box only",
+      "tests_failed": 17,
+      "tests_total": 43,
+      "runs": 172,
+      "seconds": 26.6,
+      "description": "A sharer in S does not invalidate on GETM (two readers survive a write).",
+      "rtl_only": false
+    },
+    {
+      "bug": "UPG_NO_INV",
+      "killed": true,
+      "build_failed": false,
+      "checks": {
+        "INV:SWMR": 1695,
+        "INV:DV1": 2083,
+        "INV:UPG": 8
+      },
+      "classes": [
+        "white-box"
+      ],
+      "grade": "white-box only",
+      "tests_failed": 15,
+      "tests_total": 43,
+      "runs": 172,
+      "seconds": 30.4,
+      "description": "UPG does not invalidate other sharers (only GETM does).",
+      "rtl_only": false
+    }
+  ],
+  "killed": 11,
+  "total": 11,
+  "score": 100.0,
+  "seconds": 494.6,
+  "pass": true
+}

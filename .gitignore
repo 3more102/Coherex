@@ -6,6 +6,9 @@ sim/work/
 *.vcd
 *.wlf
 transcript
+# ModelSim compiles into ./work at the repo root (see sim/modelsim.do).
+/work/
+
 
 # Python
 __pycache__/
