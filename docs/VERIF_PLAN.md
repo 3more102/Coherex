@@ -180,25 +180,35 @@ Questa, VCS or Xcelium is what would make it a checker.
 
 ## Continuous integration
 
-`.github/workflows/regression.yml` runs the layers as three independent jobs on
-every push and pull request:
+Each layer is its own workflow, running on every push and pull request:
 
-| Job | Runs | Needs a simulator | Wall clock |
+| Workflow | Runs | Needs a simulator | Wall clock |
 |---|---|---|---|
-| `model` | encoding cross-check, Layer 0, SC oracle self-test | no | 7 s |
-| `litmus` | Layer 2 full 13-config sweep, then functional coverage | yes | 51 s |
-| `mutation` | Layer 3, all mutants, 4 configs each | yes | 110 s |
+| `model-check.yml` | encoding cross-check, Layer 0, SC oracle self-test | no | 7 s |
+| `litmus.yml` | Layer 2 full 13-config sweep, then functional coverage | yes | 51 s |
+| `mutation.yml` | Layer 3, all mutants, 4 configs each | yes | 110 s |
 
 The whole thing is under two minutes wall clock, which is why none of it is
-sampled down or moved to a nightly. Timings are from run #1 on `ubuntu-latest`
-with `iverilog` from apt; the generous `timeout-minutes` values are headroom for
-a slower runner, not an expectation.
+sampled down or moved to a nightly. Timings are from the first run on
+`ubuntu-latest` with `iverilog` from apt; the generous `timeout-minutes` values
+are headroom for a slower runner, not an expectation.
 
-They are separate jobs rather than steps in one because they answer different
-questions and fail for different reasons: a red X should say *which layer*
-broke before anyone opens a log. `model` is not made a dependency of the other
-two — it is faster by two orders of magnitude, but gating the slow jobs on it
-would only serialise the run without catching anything sooner.
+**Three workflows rather than three jobs in one**, because GitHub emits a status
+badge per *workflow* — so this is what puts a separately-readable badge on each
+layer, and gives each one its own run history. They answer different questions
+and fail for different reasons, and "the protocol is correct", "the RTL
+implements it" and "the environment can detect a bug" should be three visibly
+distinct claims.
+
+The cost is honest duplication: three checkouts, and `iverilog` installed twice.
+That is a few seconds against a two-minute pipeline. What is deliberately *not*
+done is chaining them — `model-check` is faster than the others by two orders of
+magnitude, but making them wait on it would only serialise the run without
+catching anything sooner.
+
+Coverage lives inside `litmus.yml` rather than in a workflow of its own because
+it has no meaning apart from the run it measures: a green coverage badge sitting
+next to a red regression badge would be actively misleading.
 
 Two of these are gates rather than reports, which is the point:
 

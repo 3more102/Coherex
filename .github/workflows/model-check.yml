@@ -1,0 +1,53 @@
+name: model check
+
+# Layer 0 + the encoding cross-check + the SC oracle's self-test.
+# Pure Python, no simulator, no dependencies.
+#
+# This lives in its own workflow rather than as a job alongside the others so
+# it gets its own status badge: "the protocol is correct" and "the RTL
+# implements it" are separate claims and deserve to fail separately.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  model:
+    name: Layer 0 - protocol model check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # Runs first: if the RTL and the model have drifted on what ST_MI means,
+      # every layer below keeps passing while checking the wrong states.
+      - name: Encoding cross-check (RTL defines vs mesi_spec.py)
+        working-directory: model
+        run: python check_encodings.py
+
+      - name: Exhaustive protocol model check
+        working-directory: model
+        run: python mesi_model_check.py
+
+      # Proves the oracle reproduces the published outcome counts for the
+      # classic litmus tests. The oracle is the reference the whole of Layer 2
+      # is judged against, so it does not get to go unchecked.
+      - name: SC oracle self-test
+        working-directory: model
+        run: python sc_oracle.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: layer0-results
+          path: results/layer0.json
+          if-no-files-found: warn

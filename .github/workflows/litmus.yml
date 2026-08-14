@@ -1,0 +1,59 @@
+name: litmus + coverage
+
+# Layer 2 (does the RTL implement sequential consistency?) followed by the
+# functional coverage gate (was the regression that proved it actually
+# stressing anything?).
+#
+# Coverage is in this workflow rather than its own because it has no meaning
+# apart from the run it measures: a coverage badge that could be green while
+# the regression that produced it was red would be actively misleading.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  litmus:
+    name: Layer 2 - litmus regression + coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq iverilog
+          iverilog -V | head -1
+
+      # The full 13-configuration sweep, not a subset. Trimming it would be
+      # false economy: the R2_MI_GETM coverage bin is reachable from exactly
+      # one configuration in the sweep, so a shortened run would fail the
+      # coverage gate below anyway - correctly.
+      - name: Litmus regression
+        working-directory: model
+        run: python run_litmus.py -r 12 -j $(nproc)
+
+      # Fails on an uncovered required bin AND on a hit to a protocol-illegal
+      # bin, so this is a gate rather than a report.
+      - name: Functional coverage
+        working-directory: model
+        run: python coverage.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: litmus-results
+          path: |
+            results/litmus.json
+            results/coverage.json
+          if-no-files-found: warn

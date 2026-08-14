@@ -1,6 +1,8 @@
 # Coherex
 
-[![regression](https://github.com/3more102/Coherex/actions/workflows/regression.yml/badge.svg)](https://github.com/3more102/Coherex/actions/workflows/regression.yml)
+[![model check](https://github.com/3more102/Coherex/actions/workflows/model-check.yml/badge.svg)](https://github.com/3more102/Coherex/actions/workflows/model-check.yml)
+[![litmus + coverage](https://github.com/3more102/Coherex/actions/workflows/litmus.yml/badge.svg)](https://github.com/3more102/Coherex/actions/workflows/litmus.yml)
+[![mutation](https://github.com/3more102/Coherex/actions/workflows/mutation.yml/badge.svg)](https://github.com/3more102/Coherex/actions/workflows/mutation.yml)
 
 A four-layer verification environment for a 4-core snoopy **MESI** cache-coherence
 cluster: exhaustive protocol model checking before the RTL exists, cycle-accurate
@@ -34,11 +36,11 @@ environment did not complain. Only Layer 3 shows it *can*.
 
 ## Results
 
-Every number below is reproduced by `make -C sim all`, and by CI on every push —
-`.github/workflows/regression.yml` runs the layers as three independent jobs so
-a red X names which one broke. Coverage and mutation are **gates**, not reports:
-an uncovered required bin, a hit on a protocol-illegal bin, or a single
-surviving mutant fails the build.
+Every number below is reproduced by `make -C sim all`, and by CI on every push.
+The three badges above are three separate workflows, one per layer, so a failure
+names itself without anyone opening a log. Coverage and mutation are **gates**,
+not reports: an uncovered required bin, a hit on a protocol-illegal bin, or a
+single surviving mutant fails the build.
 
 **Layer 0 — exhaustive protocol model check**
 
