@@ -1,0 +1,15 @@
+# Simulator build products and per-test program images: both are regenerated
+# by model/run_litmus.py on every run.
+sim/build/
+sim/work/
+*.vvp
+*.vcd
+*.wlf
+transcript
+
+# Python
+__pycache__/
+*.pyc
+
+# Scratch
+_diag_*.py

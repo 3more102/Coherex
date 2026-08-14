@@ -1,0 +1,64 @@
+{
+  "pct": 91.35802469135803,
+  "legal_bins": 81,
+  "legal_hit": 74,
+  "illegal_hit": [
+    [
+      "snoop IS x PUTM",
+      17
+    ],
+    [
+      "snoop IM x PUTM",
+      7
+    ],
+    [
+      "bus GETM shared=1 src=mem",
+      333
+    ],
+    [
+      "bus GETM shared=1 src=cache",
+      390
+    ]
+  ],
+  "required_missing": [
+    "event R2_MI_GETM"
+  ],
+  "groups": {
+    "A": {
+      "legal": 8,
+      "legal_hit": 8,
+      "pct": 100.0
+    },
+    "B": {
+      "legal": 16,
+      "legal_hit": 16,
+      "pct": 100.0
+    },
+    "C": {
+      "legal": 21,
+      "legal_hit": 17,
+      "pct": 81.0
+    },
+    "D": {
+      "legal": 10,
+      "legal_hit": 10,
+      "pct": 100.0
+    },
+    "E": {
+      "legal": 9,
+      "legal_hit": 7,
+      "pct": 77.8
+    },
+    "F": {
+      "legal": 12,
+      "legal_hit": 11,
+      "pct": 91.7
+    },
+    "G": {
+      "legal": 5,
+      "legal_hit": 5,
+      "pct": 100.0
+    }
+  },
+  "pass": false
+}

@@ -1,0 +1,192 @@
+{
+  "golden": [
+    {
+      "caches": 2,
+      "states_reachable": 110,
+      "states_explored": 110,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "caches": 3,
+      "states_reachable": 520,
+      "states_explored": 520,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "caches": 4,
+      "states_reachable": 2330,
+      "states_explored": 2330,
+      "ok": true,
+      "violations": []
+    }
+  ],
+  "bugs": [
+    {
+      "bug": "SM_NO_DOWNGRADE",
+      "desc": "SM stays SM when snooped by GETM/UPG (keeps a stale UPG -> upgrades to M without ever fetching the new data).",
+      "caught": true,
+      "invariants": [
+        "DV1",
+        "SWMR"
+      ],
+      "cex_len": 7,
+      "cex": [
+        "C0.LOAD(miss)                [C0:IS(-)/GETS C1:I(-) C2:I(-)] mem=0 latest=0",
+        "C1.LOAD(miss)                [C0:IS(-)/GETS C1:IS(-)/GETS C2:I(-)] mem=0 latest=0",
+        "C2.STORE(miss)               [C0:IS(-)/GETS C1:IS(-)/GETS C2:IM(-)/GETM] mem=0 latest=0",
+        "BUS.GETS(C0,shared=0)        [C0:E(0) C1:IS(-)/GETS C2:IM(-)/GETM] mem=0 latest=0",
+        "BUS.GETS(C1,shared=1)        [C0:S(0) C1:S(0) C2:IM(-)/GETM] mem=0 latest=0",
+        "C0.STORE(miss)               [C0:SM(0)/UPG C1:S(0) C2:IM(-)/GETM] mem=0 latest=0",
+        "BUS.GETM(C2)->0              [C0:SM(0)/UPG C1:I(-) C2:M(0)] mem=0 latest=0"
+      ]
+    },
+    {
+      "bug": "S_NO_INV_ON_GETM",
+      "desc": "A sharer in S does not invalidate on GETM (two readers survive a write).",
+      "caught": true,
+      "invariants": [
+        "DV1",
+        "SWMR"
+      ],
+      "cex_len": 6,
+      "cex": [
+        "C0.LOAD(miss)                [C0:IS(-)/GETS C1:I(-) C2:I(-)] mem=0 latest=0",
+        "C1.LOAD(miss)                [C0:IS(-)/GETS C1:IS(-)/GETS C2:I(-)] mem=0 latest=0",
+        "C2.STORE(miss)               [C0:IS(-)/GETS C1:IS(-)/GETS C2:IM(-)/GETM] mem=0 latest=0",
+        "BUS.GETS(C0,shared=0)        [C0:E(0) C1:IS(-)/GETS C2:IM(-)/GETM] mem=0 latest=0",
+        "BUS.GETS(C1,shared=1)        [C0:S(0) C1:S(0) C2:IM(-)/GETM] mem=0 latest=0",
+        "BUS.GETM(C2)->0              [C0:S(0) C1:S(0) C2:M(0)] mem=0 latest=0"
+      ]
+    },
+    {
+      "bug": "UPG_NO_INV",
+      "desc": "UPG does not invalidate other sharers (only GETM does).",
+      "caught": true,
+      "invariants": [
+        "DV1",
+        "SWMR"
+      ],
+      "cex_len": 6,
+      "cex": [
+        "C0.LOAD(miss)                [C0:IS(-)/GETS C1:I(-) C2:I(-)] mem=0 latest=0",
+        "C1.LOAD(miss)                [C0:IS(-)/GETS C1:IS(-)/GETS C2:I(-)] mem=0 latest=0",
+        "BUS.GETS(C0,shared=0)        [C0:E(0) C1:IS(-)/GETS C2:I(-)] mem=0 latest=0",
+        "BUS.GETS(C1,shared=1)        [C0:S(0) C1:S(0) C2:I(-)] mem=0 latest=0",
+        "C0.STORE(miss)               [C0:SM(0)/UPG C1:S(0) C2:I(-)] mem=0 latest=0",
+        "BUS.UPG(C0)->0               [C0:M(0) C1:S(0) C2:I(-)] mem=0 latest=0"
+      ]
+    },
+    {
+      "bug": "M_TO_S_NO_WB",
+      "desc": "M downgrades to S on GETS without writing back, leaving memory stale.",
+      "caught": true,
+      "invariants": [
+        "DV1",
+        "DV2"
+      ],
+      "cex_len": 4,
+      "cex": [
+        "C0.LOAD(miss)                [C0:IS(-)/GETS C1:I(-) C2:I(-)] mem=0 latest=0",
+        "C1.STORE(miss)               [C0:IS(-)/GETS C1:IM(-)/GETM C2:I(-)] mem=0 latest=0",
+        "BUS.GETM(C1)->1              [C0:IS(-)/GETS C1:M(1) C2:I(-)] mem=0 latest=1",
+        "BUS.GETS(C0,shared=1)        [C0:S(0) C1:S(1) C2:I(-)] mem=0 latest=1"
+      ]
+    },
+    {
+      "bug": "MI_NO_CANCEL",
+      "desc": "MI supplies data but does not cancel its PUTM; the stale writeback later clobbers the new owner's line.",
+      "caught": true,
+      "invariants": [
+        "DV2"
+      ],
+      "cex_len": 6,
+      "cex": [
+        "C0.LOAD(miss)                [C0:IS(-)/GETS C1:I(-) C2:I(-)] mem=0 latest=0",
+        "C1.STORE(miss)               [C0:IS(-)/GETS C1:IM(-)/GETM C2:I(-)] mem=0 latest=0",
+        "BUS.GETM(C1)->0              [C0:IS(-)/GETS C1:M(0) C2:I(-)] mem=0 latest=0",
+        "C1.EVICT                     [C0:IS(-)/GETS C1:MI(0)/PUTM C2:I(-)] mem=0 latest=0",
+        "BUS.GETS(C0,shared=0)        [C0:E(0) C1:I(-)/PUTM C2:I(-)] mem=0 latest=0",
+        "BUS.PUTM(C1)                 [C0:E(0) C1:I(-) C2:I(-)] mem=-1 latest=0"
+      ]
+    },
+    {
+      "bug": "GETS_ALWAYS_E",
+      "desc": "Requester ignores `shared` and always installs the line in E.",
+      "caught": true,
+      "invariants": [
+        "EXCL"
+      ],
+      "cex_len": 4,
+      "cex": [
+        "C0.LOAD(miss)                [C0:IS(-)/GETS C1:I(-) C2:I(-)] mem=0 latest=0",
+        "C1.LOAD(miss)                [C0:IS(-)/GETS C1:IS(-)/GETS C2:I(-)] mem=0 latest=0",
+        "BUS.GETS(C0,shared=0)        [C0:E(0) C1:IS(-)/GETS C2:I(-)] mem=0 latest=0",
+        "BUS.GETS(C1,shared=1)        [C0:S(0) C1:E(0) C2:I(-)] mem=0 latest=0"
+      ]
+    },
+    {
+      "bug": "NO_WB_ON_EVICT",
+      "desc": "Dirty M line is dropped silently on eviction (lost write).",
+      "caught": true,
+      "invariants": [
+        "DV2"
+      ],
+      "cex_len": 3,
+      "cex": [
+        "C0.STORE(miss)               [C0:IM(-)/GETM C1:I(-) C2:I(-)] mem=0 latest=0",
+        "BUS.GETM(C0)->1              [C0:M(1) C1:I(-) C2:I(-)] mem=0 latest=1",
+        "C0.EVICT                     [C0:I(-) C1:I(-) C2:I(-)] mem=0 latest=1"
+      ]
+    },
+    {
+      "bug": "MI_NO_SUPPLY",
+      "desc": "MI does not supply data to a snooper; the requester takes stale memory data instead.",
+      "caught": true,
+      "invariants": [
+        "DV1",
+        "DV2"
+      ],
+      "cex_len": 5,
+      "cex": [
+        "C0.LOAD(miss)                [C0:IS(-)/GETS C1:I(-) C2:I(-)] mem=0 latest=0",
+        "C1.STORE(miss)               [C0:IS(-)/GETS C1:IM(-)/GETM C2:I(-)] mem=0 latest=0",
+        "BUS.GETM(C1)->1              [C0:IS(-)/GETS C1:M(1) C2:I(-)] mem=0 latest=1",
+        "C1.EVICT                     [C0:IS(-)/GETS C1:MI(1)/PUTM C2:I(-)] mem=0 latest=1",
+        "BUS.GETS(C0,shared=0)        [C0:E(0) C1:I(-) C2:I(-)] mem=0 latest=1"
+      ]
+    },
+    {
+      "bug": "E_SHARED_SILENT",
+      "desc": "A cache in E does not assert `shared` on GETS, so two caches end up believing they are exclusive.",
+      "caught": true,
+      "invariants": [
+        "EXCL"
+      ],
+      "cex_len": 4,
+      "cex": [
+        "C0.LOAD(miss)                [C0:IS(-)/GETS C1:I(-) C2:I(-)] mem=0 latest=0",
+        "C1.LOAD(miss)                [C0:IS(-)/GETS C1:IS(-)/GETS C2:I(-)] mem=0 latest=0",
+        "BUS.GETS(C0,shared=0)        [C0:E(0) C1:IS(-)/GETS C2:I(-)] mem=0 latest=0",
+        "BUS.GETS(C1,shared=0)        [C0:S(0) C1:E(0) C2:I(-)] mem=0 latest=0"
+      ]
+    },
+    {
+      "bug": "SNOOP_STALE_SEL",
+      "desc": "Requester prefers memory data over cache-supplied data even when an owner responded.",
+      "caught": true,
+      "invariants": [
+        "DV1"
+      ],
+      "cex_len": 4,
+      "cex": [
+        "C0.LOAD(miss)                [C0:IS(-)/GETS C1:I(-) C2:I(-)] mem=0 latest=0",
+        "C1.STORE(miss)               [C0:IS(-)/GETS C1:IM(-)/GETM C2:I(-)] mem=0 latest=0",
+        "BUS.GETM(C1)->1              [C0:IS(-)/GETS C1:M(1) C2:I(-)] mem=0 latest=1",
+        "BUS.GETS(C0,shared=1)        [C0:S(0) C1:S(1) C2:I(-)] mem=1 latest=1"
+      ]
+    }
+  ],
+  "pass": true
+}

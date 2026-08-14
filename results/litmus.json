@@ -1,0 +1,670 @@
+{
+  "built": true,
+  "image": "C:\\Users\\omar\\Downloads\\coherex\\sim\\build\\coherex.vvp",
+  "defines": [],
+  "configs": [
+    [
+      44257,
+      0,
+      0
+    ],
+    [
+      4660,
+      1,
+      6
+    ],
+    [
+      48879,
+      3,
+      14
+    ],
+    [
+      61453,
+      7,
+      24
+    ],
+    [
+      23130,
+      11,
+      40
+    ],
+    [
+      40503,
+      15,
+      0
+    ],
+    [
+      13579,
+      2,
+      32
+    ],
+    [
+      57005,
+      5,
+      48
+    ],
+    [
+      31415,
+      9,
+      64
+    ],
+    [
+      27182,
+      13,
+      20
+    ],
+    [
+      1618,
+      4,
+      56
+    ],
+    [
+      8675,
+      6,
+      36
+    ]
+  ],
+  "runs": 648,
+  "tests": {
+    "CoRR/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Coherence read-read: two loads of one location by one thread may not observe the writes out of order.",
+      "program": "<CoRR/sep: ST[0x000]=1 | r0=LD[0x000] ; r1=LD[0x000]>"
+    },
+    "CoWW/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Coherence write-write: writes to one location are seen in a single total order, so the last store must win.",
+      "program": "<CoWW/sep: ST[0x000]=1 ; ST[0x000]=2 | r0=LD[0x000]>"
+    },
+    "CoWR/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Coherence write-read: a thread must read its own latest write unless another write intervened.",
+      "program": "<CoWR/sep: ST[0x000]=1 ; r0=LD[0x000] | ST[0x000]=2>"
+    },
+    "CoRW/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Coherence read-write.",
+      "program": "<CoRW/sep: r0=LD[0x000] ; ST[0x000]=1 | ST[0x000]=2>"
+    },
+    "MP/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Message passing: the canonical store-ordering test.",
+      "program": "<MP/sep: ST[0x000]=1 ; ST[0x002]=2 | r0=LD[0x002] ; r1=LD[0x000]>"
+    },
+    "SB/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Store buffering: SC forbids both threads missing the other's store.  A design with a store buffer would allow it.",
+      "program": "<SB/sep: ST[0x000]=1 ; r0=LD[0x002] | ST[0x002]=2 ; r0=LD[0x000]>"
+    },
+    "LB/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Load buffering: SC forbids the cycle.",
+      "program": "<LB/sep: r0=LD[0x000] ; ST[0x002]=1 | r0=LD[0x002] ; ST[0x000]=2>"
+    },
+    "IRIW/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 5,
+      "sc_legal": 15,
+      "note": "Independent Reads of Independent Writes.  The test that separates real multi-copy-atomic coherence from a design where two readers can observe two unrelated stores in opposite orders.",
+      "program": "<IRIW/sep: ST[0x000]=1 | ST[0x002]=2 | r0=LD[0x000] ; r1=LD[0x002] | r0=LD[0x002] ; r1=LD[0x000]>"
+    },
+    "WRC/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 6,
+      "sc_legal": 7,
+      "note": "Write-Read Causality: causality must be transitive.",
+      "program": "<WRC/sep: ST[0x000]=1 | r0=LD[0x000] ; ST[0x002]=2 | r0=LD[0x002] ; r1=LD[0x000]>"
+    },
+    "2+2W/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Two writers, two locations: pins down the final coherence order.",
+      "program": "<2+2W/sep: ST[0x000]=1 ; ST[0x002]=2 | ST[0x002]=3 ; ST[0x000]=4>"
+    },
+    "R/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Mixed write/read ordering.",
+      "program": "<R/sep: ST[0x000]=1 ; ST[0x002]=2 | ST[0x002]=3 ; r0=LD[0x000]>"
+    },
+    "S/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Store-store vs load-store ordering.",
+      "program": "<S/sep: ST[0x000]=1 ; ST[0x002]=2 | r0=LD[0x002] ; ST[0x000]=3>"
+    },
+    "QUAD/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 7,
+      "sc_legal": 15,
+      "note": "All four caches trade ownership of four lines in a ring - the shape that keeps the bus busy and forces transient snoops.",
+      "program": "<QUAD/sep: ST[0x000]=1 ; r0=LD[0x002] | ST[0x002]=2 ; r0=LD[0x004] | ST[0x004]=3 ; r0=LD[0x006] | ST[0x006]=4 ; r0=LD[0x000]>"
+    },
+    "UPGRACE/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 11,
+      "sc_legal": 256,
+      "note": "Every core reads x into S and then upgrades.  This is the test that opens the SM window on all four caches at once, which is exactly what rule R1 exists for.",
+      "program": "<UPGRACE/sep: r0=LD[0x000] ; ST[0x000]=1 | r1=LD[0x000] ; ST[0x000]=2 | r2=LD[0x000] ; ST[0x000]=3 | r3=LD[0x000] ; ST[0x000]=4>"
+    },
+    "CoRR/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Coherence read-read: two loads of one location by one thread may not observe the writes out of order.",
+      "program": "<CoRR/line: ST[0x000]=1 | r0=LD[0x000] ; r1=LD[0x000]>"
+    },
+    "CoWW/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Coherence write-write: writes to one location are seen in a single total order, so the last store must win.",
+      "program": "<CoWW/line: ST[0x000]=1 ; ST[0x000]=2 | r0=LD[0x000]>"
+    },
+    "CoWR/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Coherence write-read: a thread must read its own latest write unless another write intervened.",
+      "program": "<CoWR/line: ST[0x000]=1 ; r0=LD[0x000] | ST[0x000]=2>"
+    },
+    "CoRW/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Coherence read-write.",
+      "program": "<CoRW/line: r0=LD[0x000] ; ST[0x000]=1 | ST[0x000]=2>"
+    },
+    "MP/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Message passing: the canonical store-ordering test.",
+      "program": "<MP/line: ST[0x000]=1 ; ST[0x001]=2 | r0=LD[0x001] ; r1=LD[0x000]>"
+    },
+    "SB/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Store buffering: SC forbids both threads missing the other's store.  A design with a store buffer would allow it.",
+      "program": "<SB/line: ST[0x000]=1 ; r0=LD[0x001] | ST[0x001]=2 ; r0=LD[0x000]>"
+    },
+    "LB/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Load buffering: SC forbids the cycle.",
+      "program": "<LB/line: r0=LD[0x000] ; ST[0x001]=1 | r0=LD[0x001] ; ST[0x000]=2>"
+    },
+    "IRIW/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 7,
+      "sc_legal": 15,
+      "note": "Independent Reads of Independent Writes.  The test that separates real multi-copy-atomic coherence from a design where two readers can observe two unrelated stores in opposite orders.",
+      "program": "<IRIW/line: ST[0x000]=1 | ST[0x001]=2 | r0=LD[0x000] ; r1=LD[0x001] | r0=LD[0x001] ; r1=LD[0x000]>"
+    },
+    "WRC/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 6,
+      "sc_legal": 7,
+      "note": "Write-Read Causality: causality must be transitive.",
+      "program": "<WRC/line: ST[0x000]=1 | r0=LD[0x000] ; ST[0x001]=2 | r0=LD[0x001] ; r1=LD[0x000]>"
+    },
+    "2+2W/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Two writers, two locations: pins down the final coherence order.",
+      "program": "<2+2W/line: ST[0x000]=1 ; ST[0x001]=2 | ST[0x001]=3 ; ST[0x000]=4>"
+    },
+    "R/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Mixed write/read ordering.",
+      "program": "<R/line: ST[0x000]=1 ; ST[0x001]=2 | ST[0x001]=3 ; r0=LD[0x000]>"
+    },
+    "S/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Store-store vs load-store ordering.",
+      "program": "<S/line: ST[0x000]=1 ; ST[0x001]=2 | r0=LD[0x001] ; ST[0x000]=3>"
+    },
+    "QUAD/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 7,
+      "sc_legal": 15,
+      "note": "All four caches trade ownership of four lines in a ring - the shape that keeps the bus busy and forces transient snoops.",
+      "program": "<QUAD/line: ST[0x000]=1 ; r0=LD[0x001] | ST[0x001]=2 ; r0=LD[0x008] | ST[0x008]=3 ; r0=LD[0x009] | ST[0x009]=4 ; r0=LD[0x000]>"
+    },
+    "UPGRACE/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 11,
+      "sc_legal": 256,
+      "note": "Every core reads x into S and then upgrades.  This is the test that opens the SM window on all four caches at once, which is exactly what rule R1 exists for.",
+      "program": "<UPGRACE/line: r0=LD[0x000] ; ST[0x000]=1 | r1=LD[0x000] ; ST[0x000]=2 | r2=LD[0x000] ; ST[0x000]=3 | r3=LD[0x000] ; ST[0x000]=4>"
+    },
+    "CoRR/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Coherence read-read: two loads of one location by one thread may not observe the writes out of order.",
+      "program": "<CoRR/set: ST[0x000]=1 | r0=LD[0x000] ; r1=LD[0x000]>"
+    },
+    "CoWW/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Coherence write-write: writes to one location are seen in a single total order, so the last store must win.",
+      "program": "<CoWW/set: ST[0x000]=1 ; ST[0x000]=2 | r0=LD[0x000]>"
+    },
+    "CoWR/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Coherence write-read: a thread must read its own latest write unless another write intervened.",
+      "program": "<CoWR/set: ST[0x000]=1 ; r0=LD[0x000] | ST[0x000]=2>"
+    },
+    "CoRW/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Coherence read-write.",
+      "program": "<CoRW/set: r0=LD[0x000] ; ST[0x000]=1 | ST[0x000]=2>"
+    },
+    "MP/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Message passing: the canonical store-ordering test.",
+      "program": "<MP/set: ST[0x000]=1 ; ST[0x010]=2 | r0=LD[0x010] ; r1=LD[0x000]>"
+    },
+    "SB/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Store buffering: SC forbids both threads missing the other's store.  A design with a store buffer would allow it.",
+      "program": "<SB/set: ST[0x000]=1 ; r0=LD[0x010] | ST[0x010]=2 ; r0=LD[0x000]>"
+    },
+    "LB/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Load buffering: SC forbids the cycle.",
+      "program": "<LB/set: r0=LD[0x000] ; ST[0x010]=1 | r0=LD[0x010] ; ST[0x000]=2>"
+    },
+    "IRIW/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 4,
+      "sc_legal": 15,
+      "note": "Independent Reads of Independent Writes.  The test that separates real multi-copy-atomic coherence from a design where two readers can observe two unrelated stores in opposite orders.",
+      "program": "<IRIW/set: ST[0x000]=1 | ST[0x010]=2 | r0=LD[0x000] ; r1=LD[0x010] | r0=LD[0x010] ; r1=LD[0x000]>"
+    },
+    "WRC/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 6,
+      "sc_legal": 7,
+      "note": "Write-Read Causality: causality must be transitive.",
+      "program": "<WRC/set: ST[0x000]=1 | r0=LD[0x000] ; ST[0x010]=2 | r0=LD[0x010] ; r1=LD[0x000]>"
+    },
+    "2+2W/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Two writers, two locations: pins down the final coherence order.",
+      "program": "<2+2W/set: ST[0x000]=1 ; ST[0x010]=2 | ST[0x010]=3 ; ST[0x000]=4>"
+    },
+    "R/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Mixed write/read ordering.",
+      "program": "<R/set: ST[0x000]=1 ; ST[0x010]=2 | ST[0x010]=3 ; r0=LD[0x000]>"
+    },
+    "S/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "Store-store vs load-store ordering.",
+      "program": "<S/set: ST[0x000]=1 ; ST[0x010]=2 | r0=LD[0x010] ; ST[0x000]=3>"
+    },
+    "QUAD/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 5,
+      "sc_legal": 15,
+      "note": "All four caches trade ownership of four lines in a ring - the shape that keeps the bus busy and forces transient snoops.",
+      "program": "<QUAD/set: ST[0x000]=1 ; r0=LD[0x010] | ST[0x010]=2 ; r0=LD[0x020] | ST[0x020]=3 ; r0=LD[0x030] | ST[0x030]=4 ; r0=LD[0x000]>"
+    },
+    "UPGRACE/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 11,
+      "sc_legal": 256,
+      "note": "Every core reads x into S and then upgrades.  This is the test that opens the SM window on all four caches at once, which is exactly what rule R1 exists for.",
+      "program": "<UPGRACE/set: r0=LD[0x000] ; ST[0x000]=1 | r1=LD[0x000] ; ST[0x000]=2 | r2=LD[0x000] ; ST[0x000]=3 | r3=LD[0x000] ; ST[0x000]=4>"
+    },
+    "RAND0000/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "randomly generated",
+      "program": "<RAND0000/sep: r0=LD[0x000] ; r1=LD[0x002] ; ST[0x002]=1 | r0=LD[0x000] ; r1=LD[0x002] ; ST[0x000]=2>"
+    },
+    "RAND0001/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 3,
+      "sc_legal": 3,
+      "note": "randomly generated",
+      "program": "<RAND0001/line: r0=LD[0x001] ; ST[0x000]=1 | ST[0x000]=2 ; ST[0x001]=3>"
+    },
+    "RAND0002/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 2,
+      "sc_legal": 2,
+      "note": "randomly generated",
+      "program": "<RAND0002/line: ST[0x001]=1 ; r0=LD[0x008] | ST[0x000]=2 ; ST[0x001]=3>"
+    },
+    "RAND0003/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 10,
+      "sc_legal": 47,
+      "note": "randomly generated",
+      "program": "<RAND0003/sep: ST[0x000]=1 ; r0=LD[0x002] | ST[0x002]=2 ; ST[0x002]=3 | r0=LD[0x000] ; ST[0x002]=4 | ST[0x002]=5 ; r0=LD[0x000]>"
+    },
+    "RAND0004/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 7,
+      "sc_legal": 18,
+      "note": "randomly generated",
+      "program": "<RAND0004/set: ST[0x010]=1 ; r0=LD[0x010] | ST[0x000]=2 ; r0=LD[0x010] | r0=LD[0x000] ; ST[0x010]=3>"
+    },
+    "RAND0005/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 11,
+      "sc_legal": 799,
+      "note": "randomly generated",
+      "program": "<RAND0005/set: r0=LD[0x020] ; r1=LD[0x020] ; ST[0x000]=1 | ST[0x020]=2 ; r0=LD[0x020] ; r1=LD[0x020] | r0=LD[0x020] ; ST[0x010]=3 ; ST[0x020]=4 | r0=LD[0x000] ; ST[0x020]=5 ; ST[0x000]=6>"
+    },
+    "RAND0006/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 9,
+      "sc_legal": 42,
+      "note": "randomly generated",
+      "program": "<RAND0006/set: ST[0x000]=1 ; ST[0x000]=2 | r0=LD[0x000] ; r1=LD[0x000] | ST[0x000]=3 ; r0=LD[0x000]>"
+    },
+    "RAND0007/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 11,
+      "sc_legal": 180,
+      "note": "randomly generated",
+      "program": "<RAND0007/sep: ST[0x000]=1 ; r0=LD[0x000] | r0=LD[0x000] ; r1=LD[0x000] | r0=LD[0x000] ; ST[0x000]=2 | r0=LD[0x000] ; r1=LD[0x000]>"
+    },
+    "RAND0008/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 2,
+      "sc_legal": 2,
+      "note": "randomly generated",
+      "program": "<RAND0008/line: ST[0x008]=1 ; ST[0x001]=2 ; r0=LD[0x001] | r0=LD[0x000] ; r1=LD[0x001] ; r2=LD[0x000]>"
+    },
+    "RAND0009/line": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 11,
+      "sc_legal": 54,
+      "note": "randomly generated",
+      "program": "<RAND0009/line: r0=LD[0x008] ; r1=LD[0x000] | r0=LD[0x001] ; ST[0x008]=1 | ST[0x001]=2 ; r0=LD[0x008] | ST[0x000]=3 ; ST[0x008]=4>"
+    },
+    "RAND0010/set": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 4,
+      "sc_legal": 6,
+      "note": "randomly generated",
+      "program": "<RAND0010/set: ST[0x010]=1 ; ST[0x010]=2 | r0=LD[0x010] ; r1=LD[0x010]>"
+    },
+    "RAND0011/sep": {
+      "runs": 12,
+      "fails": [],
+      "outcomes": 8,
+      "sc_legal": 31,
+      "note": "randomly generated",
+      "program": "<RAND0011/sep: r0=LD[0x000] ; ST[0x000]=1 | ST[0x000]=2 ; r0=LD[0x000] | ST[0x000]=3 ; ST[0x000]=4>"
+    }
+  },
+  "tests_pass": 54,
+  "tests_total": 54,
+  "checks_failed": {},
+  "coverage": {
+    "A 0": 2465008,
+    "A 1": 62621,
+    "A 2": 11190,
+    "A 3": 59012,
+    "A 4": 6441,
+    "A 5": 6969,
+    "A 6": 862,
+    "A 7": 761,
+    "B 0 0": 0,
+    "B 0 1": 0,
+    "B 0 2": 0,
+    "B 0 3": 0,
+    "B 0 4": 1220,
+    "B 0 5": 1384,
+    "B 0 6": 0,
+    "B 0 7": 0,
+    "B 1 0": 442,
+    "B 1 1": 0,
+    "B 1 2": 0,
+    "B 1 3": 0,
+    "B 1 4": 0,
+    "B 1 5": 0,
+    "B 1 6": 196,
+    "B 1 7": 0,
+    "B 2 0": 316,
+    "B 2 1": 63,
+    "B 2 2": 0,
+    "B 2 3": 45,
+    "B 2 4": 0,
+    "B 2 5": 0,
+    "B 2 6": 0,
+    "B 2 7": 0,
+    "B 3 0": 390,
+    "B 3 1": 522,
+    "B 3 2": 0,
+    "B 3 3": 0,
+    "B 3 4": 0,
+    "B 3 5": 0,
+    "B 3 6": 0,
+    "B 3 7": 152,
+    "B 4 0": 0,
+    "B 4 1": 720,
+    "B 4 2": 500,
+    "B 4 3": 0,
+    "B 4 4": 0,
+    "B 4 5": 0,
+    "B 4 6": 0,
+    "B 4 7": 0,
+    "B 5 0": 0,
+    "B 5 1": 0,
+    "B 5 2": 0,
+    "B 5 3": 1407,
+    "B 5 4": 0,
+    "B 5 5": 0,
+    "B 5 6": 0,
+    "B 5 7": 0,
+    "B 6 0": 0,
+    "B 6 1": 0,
+    "B 6 2": 0,
+    "B 6 3": 173,
+    "B 6 4": 0,
+    "B 6 5": 23,
+    "B 6 6": 0,
+    "B 6 7": 0,
+    "B 7 0": 152,
+    "B 7 1": 0,
+    "B 7 2": 0,
+    "B 7 3": 0,
+    "B 7 4": 0,
+    "B 7 5": 0,
+    "B 7 6": 0,
+    "B 7 7": 0,
+    "C 0 0": 0,
+    "C 0 1": 0,
+    "C 0 2": 0,
+    "C 0 3": 0,
+    "C 0 4": 0,
+    "C 1 0": 0,
+    "C 1 1": 245,
+    "C 1 2": 159,
+    "C 1 3": 210,
+    "C 1 4": 0,
+    "C 2 0": 0,
+    "C 2 1": 63,
+    "C 2 2": 252,
+    "C 2 3": 0,
+    "C 2 4": 0,
+    "C 3 0": 0,
+    "C 3 1": 522,
+    "C 3 2": 390,
+    "C 3 3": 0,
+    "C 3 4": 0,
+    "C 4 0": 0,
+    "C 4 1": 121,
+    "C 4 2": 111,
+    "C 4 3": 9,
+    "C 4 4": 17,
+    "C 5 0": 0,
+    "C 5 1": 101,
+    "C 5 2": 93,
+    "C 5 3": 1,
+    "C 5 4": 7,
+    "C 6 0": 0,
+    "C 6 1": 27,
+    "C 6 2": 4,
+    "C 6 3": 19,
+    "C 6 4": 0,
+    "C 7 0": 0,
+    "C 7 1": 1,
+    "C 7 2": 0,
+    "C 7 3": 0,
+    "C 7 4": 0,
+    "D 0 0": 1066,
+    "D 0 1": 1200,
+    "D 1 0": 108,
+    "D 1 1": 196,
+    "D 2 0": 50,
+    "D 2 1": 54,
+    "D 3 0": 111,
+    "D 3 1": 112,
+    "D 4 0": 141,
+    "D 4 1": 166,
+    "E 0 0 0": 0,
+    "E 0 0 1": 0,
+    "E 0 1 0": 0,
+    "E 0 1 1": 0,
+    "E 1 0 0": 499,
+    "E 1 0 1": 1,
+    "E 1 1 0": 198,
+    "E 1 1 1": 522,
+    "E 2 0 0": 684,
+    "E 2 0 1": 0,
+    "E 2 1 0": 333,
+    "E 2 1 1": 390,
+    "E 3 0 0": 0,
+    "E 3 0 1": 0,
+    "E 3 1 0": 173,
+    "E 3 1 1": 0,
+    "E 4 0 0": 151,
+    "E 4 0 1": 0,
+    "E 4 1 0": 0,
+    "E 4 1 1": 0,
+    "F 0": 23,
+    "F 1": 1,
+    "F 2": 0,
+    "F 3": 258,
+    "F 4": 202,
+    "F 5": 151,
+    "F 6": 751,
+    "F 7": 45,
+    "F 8": 500,
+    "F 9": 720,
+    "F 10": 173,
+    "F 11": 2399,
+    "G 0": 69848,
+    "G 1": 9405,
+    "G 2": 1702,
+    "G 3": 564,
+    "G 4": 133
+  },
+  "cycles": 85540,
+  "txns": 2951,
+  "seconds": 250.9,
+  "pass": true
+}
