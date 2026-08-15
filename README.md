@@ -234,3 +234,14 @@ cd model && python run_litmus.py -k MP --all
   write 4. Changing `NCORE` would compile and simulate a cluster with a
   different core count and silently stop loading, or reporting, the results
   for whichever cores the testbench does not name.
+* **Two small infra gaps in `model/simrun.py`, both left as named gaps rather
+  than fixed.** `_discard()` kills the Windows-side `wsl.exe` front-end when a
+  pooled shell times out or dies, but not whatever it was running inside WSL
+  (e.g. a still-running `vvp`) — that child is orphaned, not reaped, because
+  the pool does not track the WSL-side PID. And `build()`'s `name` parameter
+  defaults to the same string for every caller that does not override it, so
+  two concurrent builds left at the default could interleave writes to the
+  same `sim/build/coherex.vvp`. Neither bites the project's own tooling —
+  `mutate.py` always passes a per-mutant name, and shells are only discarded
+  on rare timeout/death — so both are documented rather than fixed under
+  time pressure that would not let either be verified properly.

@@ -135,7 +135,16 @@ def _acquire():
 
 
 def _discard(sh):
-    """Retire a shell instead of returning it to the pool."""
+    """Retire a shell instead of returning it to the pool.
+
+    KNOWN GAP: this kills the Windows-side wsl.exe front-end, not whatever it
+    was running inside WSL (e.g. a still-running vvp on a timed-out sim). The
+    WSL-side child is orphaned rather than reaped. In practice these shells
+    are only discarded on a timeout or a dead pipe, both rare, so the leak is
+    a handful of stray processes per unlucky run, not a resource problem
+    under normal use - not fixed here because reaping it correctly needs the
+    WSL-side PID, which this pool does not currently track.
+    """
     try:
         sh.proc.kill()
     except Exception:
@@ -216,7 +225,17 @@ def _sh(cmdline, timeout=1800, cwd=None):
 # Build / run
 # ---------------------------------------------------------------------------
 def build(defines=(), name="coherex", quiet=True):
-    """Compile the cluster + TB.  Returns the image path, or None on failure."""
+    """Compile the cluster + TB.  Returns the image path, or None on failure.
+
+    KNOWN GAP: `name` defaults to the same string ("coherex") for every
+    caller that doesn't override it, and nothing here locks or namespaces the
+    resulting sim/build/<name>.vvp. mutate.py always passes a per-mutant name
+    (mut_<bug>), so it is safe; a manual run_litmus.py or simrun.py
+    invocation left at the default is not, if run concurrently with another
+    one - the two builds can interleave writes to the same file. Not fixed
+    here because it only matters for a manual/concurrent usage pattern the
+    project's own tooling never does.
+    """
     os.makedirs(BUILD, exist_ok=True)
     img = os.path.join(BUILD, f"{name}.vvp")
     # -D, not +define+: iverilog only accepts the +define+ form inside a
