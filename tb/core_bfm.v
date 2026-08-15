@@ -64,7 +64,7 @@ module core_bfm #(
     reg [15:0] pc;
     reg [15:0] lfsr;
     reg [3:0]  stall;
-    reg [3:0]  cur_rd;
+    reg [2:0]  cur_rd;   // regs[] has 8 entries; i_rd's top bit is never read
     reg        cur_we;
 
     wire [31:0] iw   = prog[pc[$clog2(PROG_WORDS)-1:0]];
@@ -91,7 +91,7 @@ module core_bfm #(
             tr_addr    <= {`ADDR_W{1'b0}};
             tr_data    <= {`DATA_W{1'b0}};
             tr_pc      <= 16'd0;
-            cur_rd     <= 4'd0;
+            cur_rd     <= 3'd0;
             cur_we     <= 1'b0;
             dbg_ops    <= 16'd0;
             for (j = 0; j < 8; j = j + 1) regs[j] <= {`DATA_W{1'b0}};
@@ -148,7 +148,7 @@ module core_bfm #(
             end
 
             B_WAIT: if (core_ack) begin
-                if (!cur_we) regs[cur_rd[2:0]] <= core_rdata;
+                if (!cur_we) regs[cur_rd] <= core_rdata;
 
                 tr_valid <= 1'b1;
                 tr_we    <= cur_we;

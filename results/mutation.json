@@ -19,7 +19,7 @@
       "tests_failed": 7,
       "tests_total": 43,
       "runs": 172,
-      "seconds": 49.1,
+      "seconds": 34.7,
       "description": "Bus arbiter uses fixed priority instead of round-robin, so a high-numbered core can be starved indefinitely.",
       "rtl_only": true
     },
@@ -37,7 +37,7 @@
       "tests_failed": 5,
       "tests_total": 43,
       "runs": 172,
-      "seconds": 48.6,
+      "seconds": 35.9,
       "description": "A cache in E does not assert `shared` on GETS, so two caches end up believing they are exclusive.",
       "rtl_only": false
     },
@@ -58,7 +58,7 @@
       "tests_failed": 36,
       "tests_total": 43,
       "runs": 172,
-      "seconds": 65.3,
+      "seconds": 99.0,
       "description": "Requester ignores `shared` and always installs the line in E.",
       "rtl_only": false
     },
@@ -76,7 +76,7 @@
       "tests_failed": 1,
       "tests_total": 43,
       "runs": 172,
-      "seconds": 57.3,
+      "seconds": 57.5,
       "description": "MI supplies data but does not cancel its PUTM; the stale writeback later clobbers the new owner's line.",
       "rtl_only": false
     },
@@ -96,7 +96,7 @@
       "tests_failed": 1,
       "tests_total": 43,
       "runs": 172,
-      "seconds": 43.7,
+      "seconds": 45.1,
       "description": "MI does not supply data to a snooper; the requester takes stale memory data instead.",
       "rtl_only": false
     },
@@ -119,7 +119,7 @@
       "tests_failed": 38,
       "tests_total": 43,
       "runs": 172,
-      "seconds": 42.6,
+      "seconds": 39.2,
       "description": "M downgrades to S on GETS without writing back, leaving memory stale.",
       "rtl_only": false
     },
@@ -142,7 +142,7 @@
       "tests_failed": 7,
       "tests_total": 43,
       "runs": 172,
-      "seconds": 28.4,
+      "seconds": 45.0,
       "description": "Dirty M line is dropped silently on eviction (lost write).",
       "rtl_only": false
     },
@@ -165,7 +165,7 @@
       "tests_failed": 5,
       "tests_total": 43,
       "runs": 172,
-      "seconds": 29.1,
+      "seconds": 43.8,
       "description": "SM stays SM when snooped by GETM/UPG (keeps a stale UPG -> upgrades to M without ever fetching the new data).",
       "rtl_only": false
     },
@@ -188,7 +188,7 @@
       "tests_failed": 39,
       "tests_total": 43,
       "runs": 172,
-      "seconds": 30.8,
+      "seconds": 34.2,
       "description": "Requester prefers memory data over cache-supplied data even when an owner responded.",
       "rtl_only": false
     },
@@ -208,7 +208,7 @@
       "tests_failed": 17,
       "tests_total": 43,
       "runs": 172,
-      "seconds": 26.6,
+      "seconds": 32.2,
       "description": "A sharer in S does not invalidate on GETM (two readers survive a write).",
       "rtl_only": false
     },
@@ -228,7 +228,7 @@
       "tests_failed": 15,
       "tests_total": 43,
       "runs": 172,
-      "seconds": 30.4,
+      "seconds": 40.8,
       "description": "UPG does not invalidate other sharers (only GETM does).",
       "rtl_only": false
     }
@@ -236,6 +236,6 @@
   "killed": 11,
   "total": 11,
   "score": 100.0,
-  "seconds": 494.6,
+  "seconds": 544.3,
   "pass": true
 }

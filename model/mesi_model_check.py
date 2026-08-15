@@ -19,8 +19,19 @@ DV1   Data value (caches): every cache holding valid data holds the value of
 DV2   Data value (memory): if no cache is in {M, MI}, memory holds the value of
       the most recent write.
 NODL  No deadlock: every reachable state has at least one enabled transition.
-PROG  Progress: in every reachable state, every outstanding bus request is
-      immediately servable, so round-robin arbitration makes it eventually win.
+
+What is NOT proven
+-------------------
+Progress/fairness (would a pending request ever actually win arbitration) is
+out of scope: the bus is atomic here, one transaction per step with no
+arbitration or contention modelled, so a state with a pending request always
+has that transaction enabled next step, by construction. That makes any
+"is every pending request servable" check trivially true regardless of the
+RTL's real arbiter, so it is not worth writing one - the earlier version of
+this file did, and it was a tautology (`pend[i] != NONE and not (pend[i] !=
+NONE)`) that could never fire. `BUG_ARB_FIXED_PRIO` in Layer 3 is the actual
+check for starvation, at the RTL/bus level this atomic abstraction cannot
+represent.
 
 Because the bus is atomic, one bus transaction is modelled as one atomic step.
 The abstraction is single-address: coherence is a per-address property, and the
@@ -226,11 +237,6 @@ def _bus_txn(st, req):
                    (tuple(ncs), tuple(c2), tuple(npend), nmem, v))
 
 
-def servable(st, i):
-    """True if cache i's outstanding request can be granted right now."""
-    return st[2][i] != NONE
-
-
 # ---------------------------------------------------------------------------
 # Breadth-first exhaustive exploration with counterexample reconstruction
 # ---------------------------------------------------------------------------
@@ -260,12 +266,6 @@ def model_check(n, max_states=4_000_000):
         if not succs:
             violations.append((("NODL",), _trace(parent, st)))
             break
-
-        # PROG: every outstanding request must be immediately servable.
-        for i in range(n):
-            if st[2][i] != NONE and not servable(st, i):
-                violations.append((("PROG",), _trace(parent, st)))
-                break
 
         for label, nxt in succs:
             if nxt not in parent:

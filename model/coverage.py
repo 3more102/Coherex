@@ -108,6 +108,19 @@ def _legal_snoop(state, cmd):
         return False                      # I is invisible to snoops
     if cmd == S.PUTM:
         return state not in S.HAS_DATA    # only IS / IM may coexist with it
+    if cmd == S.UPG:
+        # The UPG requester already holds the line in S, so by SWMR/EXCL (both
+        # proven at Layer 0) no other cache can be in E, M or MI while the
+        # snoop passes: all three mean either exclusive ownership or a dirty
+        # owner, neither of which can coexist with a second cache already
+        # holding a readable S copy. _legal_bus's UPG case makes the same
+        # argument from the bus's `supplied` flag ("supplied=1 on an UPG
+        # would mean a sharer and an owner coexisted"); this is that argument
+        # applied to the snooping cache's own state. Without this, a real
+        # SWMR/EXCL violation landing in one of these three bins would show
+        # up as ordinary coverage progress instead of tripping ILLEGAL BINS
+        # HIT - the one thing this coverage model is supposed to catch.
+        return state not in (S.E, S.M, S.MI)
     return True
 
 

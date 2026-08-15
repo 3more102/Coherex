@@ -23,10 +23,23 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(ROOT, "sim", "build")
 
-RTL = ["rtl/mesi_l1_cache.v", "rtl/coherence_bus.v", "rtl/mem_model.v",
-       "rtl/coherex_cluster.v"]
-TB = ["tb/core_bfm.v", "tb/coherence_checker.v", "tb/bus_protocol_checker.v",
-      "tb/cov_collector.v", "tb/tb_cluster.v"]
+
+def _load_sources():
+    """Read sim/sources.txt: the one file list shared with run_icarus.sh and
+    modelsim.do, so a source added here cannot silently miss the other two
+    flows."""
+    rtl, tb = [], []
+    with open(os.path.join(ROOT, "sim", "sources.txt")) as fh:
+        for ln in fh:
+            ln = ln.split("#", 1)[0].split()
+            if not ln:
+                continue
+            kind, path = ln
+            (rtl if kind == "RTL" else tb).append(path)
+    return rtl, tb
+
+
+RTL, TB = _load_sources()
 
 
 # ---------------------------------------------------------------------------

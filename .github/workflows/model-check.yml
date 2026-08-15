@@ -34,9 +34,13 @@ jobs:
         working-directory: model
         run: python check_encodings.py
 
+      # --caches 2 3 4 --bugs matches results/layer0.json exactly: the N=4,
+      # 2,330-state sweep and the 10/10 bug-kill table are the headline
+      # numbers this repo publishes, so CI has to run the same command that
+      # produced them, not the bare defaults (--caches 2 3, no --bugs).
       - name: Exhaustive protocol model check
         working-directory: model
-        run: python mesi_model_check.py
+        run: python mesi_model_check.py --caches 2 3 4 --bugs --json ../results/layer0.json
 
       # Proves the oracle reproduces the published outcome counts for the
       # classic litmus tests. The oracle is the reference the whole of Layer 2

@@ -135,15 +135,33 @@ def fmt_outcome(oc, tregs, addrs):
     return " ".join(parts)
 
 
+class IncompleteResult(ValueError):
+    """A RESULT or FINALMEM line the oracle needs was never dumped."""
+
+
 def observed_outcome(dut_regs, dut_mem, tregs, addrs):
     """Project a DUT result onto the oracle's outcome shape.
 
     dut_regs: {(core, reg): value}   from RESULT lines
     dut_mem:  {addr: value}          from FINALMEM lines
+
+    Raises IncompleteResult rather than defaulting a missing entry to 0: 0 is
+    the architecturally common initial value, so a silently-defaulted missing
+    dump would often land back inside the legal SC outcome set and pass a run
+    that never actually produced a complete result. HANG already catches the
+    case where nothing was dumped at all (no OPS line); this catches the
+    narrower case where the op count is right but one specific register or
+    address never got printed.
     """
-    regs = tuple(tuple(dut_regs.get((t, r), 0) for r in tr)
-                 for t, tr in enumerate(tregs))
-    mem = tuple(dut_mem.get(a, 0) for a in addrs)
+    missing = [(t, r) for t, tr in enumerate(tregs) for r in tr
+              if (t, r) not in dut_regs]
+    missing += [a for a in addrs if a not in dut_mem]
+    if missing:
+        raise IncompleteResult(f"DUT never reported {missing!r}")
+
+    regs = tuple(tuple(dut_regs[(t, r)] for r in tr)
+                for t, tr in enumerate(tregs))
+    mem = tuple(dut_mem[a] for a in addrs)
     return (regs, mem)
 
 
@@ -284,10 +302,25 @@ def self_test():
 
     expect = {
         # name  : (must be reachable, must NOT be reachable)
-        "MP":  ([], [{"1:r0": 2, "1:r1": 0}]),      # saw flag, missed data
-        "SB":  ([], [{"0:r0": 0, "1:r0": 0}]),      # both loads miss
-        "LB":  ([], [{"0:r0": 2, "1:r0": 1}]),      # the load-buffering cycle
-        "CoWW": ([], [{"[0x000]": 1}]),             # first store wins
+        #
+        # Every entry used to carry only a `mustnot` list, so the self-test
+        # could only catch an oracle that accepts too much (a soundness
+        # bug). An oracle that silently drops legal interleavings - an
+        # off-by-one in the recursion, a `rec` memo collision, a pruned
+        # branch - would present as a smaller, still-mustnot-clean outcome
+        # set and pass unnoticed. Each `must` entry below is the "nothing
+        # subtle happened yet" or "everything happened in order" case for
+        # that test: the interleaving that puts one thread's whole program
+        # before the other's, which is legal under any correct SC
+        # enumeration and is the cheapest possible completeness check.
+        "MP":  ([{"1:r0": 2, "1:r1": 1}],           # saw flag AND the data
+                [{"1:r0": 2, "1:r1": 0}]),           # saw flag, missed data
+        "SB":  ([{"0:r0": 2, "1:r0": 1}],           # both loads see the other's store
+                [{"0:r0": 0, "1:r0": 0}]),           # both loads miss
+        "LB":  ([{"0:r0": 0, "1:r0": 0}],           # both loads miss (no cycle)
+                [{"0:r0": 2, "1:r0": 1}]),           # the load-buffering cycle
+        "CoWW": ([{"[0x000]": 2}],                  # second store wins
+                 [{"[0x000]": 1}]),                  # first store wins
     }
 
     cat = {t.name.split("/")[0]: t for t in build_catalog("sep")}

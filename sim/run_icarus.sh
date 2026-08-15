@@ -18,8 +18,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD="$ROOT/sim/build"
 mkdir -p "$BUILD"
 
-RTL="rtl/mesi_l1_cache.v rtl/coherence_bus.v rtl/mem_model.v rtl/coherex_cluster.v"
-TB="tb/core_bfm.v tb/coherence_checker.v tb/bus_protocol_checker.v tb/cov_collector.v tb/tb_cluster.v"
+# Read from sim/sources.txt rather than hand-listing files here: that is the
+# same list model/simrun.py builds the regression from, so this script can no
+# longer silently compile a different DUT than the one the regression runs.
+RTL="$(awk '$1=="RTL"{print $2}' "$ROOT/sim/sources.txt")"
+TB="$(awk '$1=="TB"{print $2}' "$ROOT/sim/sources.txt")"
 
 DFLAGS=""
 for d in ${DEFINES:-}; do DFLAGS="$DFLAGS -D$d"; done

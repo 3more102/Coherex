@@ -1,6 +1,6 @@
 {
-  "pct": 95.29411764705883,
-  "legal_bins": 85,
+  "pct": 98.78048780487805,
+  "legal_bins": 82,
   "legal_hit": 81,
   "illegal_hit": [],
   "required_missing": [],
@@ -16,9 +16,9 @@
       "pct": 100.0
     },
     "C": {
-      "legal": 23,
+      "legal": 20,
       "legal_hit": 20,
-      "pct": 87.0
+      "pct": 100.0
     },
     "D": {
       "legal": 10,

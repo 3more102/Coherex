@@ -32,8 +32,13 @@ Two mutants deserve a note:
   ARB_FIXED_PRIO  lives in the bus, not the cache, and is not in the Layer 0
       catalog at all - the model has no arbiter.  It is the check that Layer 3
       covers ground Layer 0 structurally cannot.  It is a fairness bug: the
-      protocol stays correct, cores just starve, so only the HANG check can
-      see it.
+      protocol stays correct, cores just starve, and it is caught by the bus
+      checker's FAIR rule (a grant-count bound, tb/bus_protocol_checker.v),
+      not by HANG.  HANG's own threshold is looser - it waits for the whole
+      program to fail to retire - so FAIR always trips first and HANG has
+      never actually killed a mutant in this project's recorded history.
+      results/mutation.json records the real check: `"checks": {"INV:FAIR":
+      12}`.
 
   E_SHARED_SILENT  is subtle enough that it can survive a small regression.
       If it survives here, that is a real finding about the test list, and it
@@ -249,9 +254,14 @@ def print_report(rep):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Coherex mutation qualification")
     ap.add_argument("-j", "--jobs", type=int, default=8)
-    ap.add_argument("-c", "--configs", type=int,
-                    default=len(run_litmus.DEFAULT_CONFIGS),
-                    help="how many stall configurations each mutant faces")
+    ap.add_argument("-c", "--configs", type=int, default=4,
+                    help="how many stall configurations each mutant faces "
+                         "(default 4, matching .github/workflows/mutation.yml "
+                         "and the checked-in results/mutation.json - the "
+                         "extra configurations in the full sweep buy nothing "
+                         "here, see that workflow's comment; pass a higher "
+                         "number, up to len(run_litmus.DEFAULT_CONFIGS), "
+                         "for an exhaustive local run)")
     ap.add_argument("-r", "--random", type=int, default=0,
                     help="random tests to add to the mutant regression")
     ap.add_argument("--rseed", type=int, default=1)

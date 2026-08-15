@@ -1,0 +1,20 @@
+# Coherex - canonical RTL/TB file list for every simulator flow.
+#
+# Edited in exactly one place. model/simrun.py (the Icarus regression driver),
+# sim/run_icarus.sh (the by-hand Icarus script) and sim/modelsim.do (the
+# ModelSim/SVA flow) all read this file instead of each hand-maintaining its
+# own copy - a file added to one flow used to be silently missing from the
+# other two, so the by-hand script or the SVA flow could compile a different
+# DUT than the regression without anyone noticing.
+#
+# Format: "RTL <path>" or "TB <path>", one per line, paths relative to the
+# repo root. Order matters (compile order) and is preserved.
+RTL rtl/mesi_l1_cache.v
+RTL rtl/coherence_bus.v
+RTL rtl/mem_model.v
+RTL rtl/coherex_cluster.v
+TB  tb/core_bfm.v
+TB  tb/coherence_checker.v
+TB  tb/bus_protocol_checker.v
+TB  tb/cov_collector.v
+TB  tb/tb_cluster.v

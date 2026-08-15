@@ -1,6 +1,6 @@
 {
   "built": true,
-  "image": "/mnt/c/Users/omar/Downloads/coherex/sim/build/coherex.vvp",
+  "image": "C:\\Users\\omar\\Downloads\\coherex\\sim\\build\\coherex.vvp",
   "defines": [],
   "configs": [
     [
@@ -678,6 +678,6 @@
   },
   "cycles": 96362,
   "txns": 3411,
-  "seconds": 224.8,
+  "seconds": 87.6,
   "pass": true
 }

@@ -46,6 +46,7 @@ import argparse
 import json
 import os
 import random
+import subprocess
 import sys
 import time
 from collections import Counter, defaultdict
@@ -134,6 +135,13 @@ def judge(test, res, oracle):
     """
     fails = []
 
+    # An infra failure (a dead WSL shell, a hung simulator) never reached the
+    # DUT, so nothing about the checkers, HANG, or SC_OP below means anything
+    # for this run - report it as its own thing and stop, rather than let it
+    # also print a confusing "no OPS line" / "outcome incomplete" underneath.
+    if "infra_error" in res:
+        return [("INFRA", res["infra_error"])], None
+
     # ---- INV : the testbench's own checkers -------------------------------
     if res["rc"] != 0:
         fails.append(("INV", f"simulator exited {res['rc']}"))
@@ -157,11 +165,15 @@ def judge(test, res, oracle):
     outcome = None
     outs, tregs, addrs = oracle
     if outs is not None:
-        outcome = sc_oracle.observed_outcome(res["regs"], res["mem"], tregs, addrs)
-        if outcome not in outs:
-            fails.append(("SC_OP",
-                          "outcome not reachable under SC: "
-                          + sc_oracle.fmt_outcome(outcome, tregs, addrs)))
+        try:
+            outcome = sc_oracle.observed_outcome(res["regs"], res["mem"], tregs, addrs)
+        except sc_oracle.IncompleteResult as e:
+            fails.append(("SC_OP:INCOMPLETE", str(e)))
+        else:
+            if outcome not in outs:
+                fails.append(("SC_OP",
+                              "outcome not reachable under SC: "
+                              + sc_oracle.fmt_outcome(outcome, tregs, addrs)))
 
     # ---- SC_AX : acyclicity of the observed execution graph ---------------
     evs = sc_oracle.build_events(res["trace"])
@@ -211,7 +223,22 @@ def regress(tests, image=None, configs=DEFAULT_CONFIGS, defines=(), jobs=8,
 
     def work(job):
         t, s, d, k = job
-        return job, simulate(t, image, s, d, k, progs[t.name], cov=cov)
+        try:
+            res = simulate(t, image, s, d, k, progs[t.name], cov=cov)
+        except (subprocess.TimeoutExpired, RuntimeError) as e:
+            # simrun._sh() raises these when a pooled WSL shell hangs or dies
+            # outright. Previously this propagated out of ex.map() uncaught,
+            # which crashed the whole sweep and discarded every result already
+            # collected - one hung shell in a 172-run mutation campaign lost
+            # the campaign, not just the one run. Recording it as an ordinary
+            # (if maximally uninformative) result instead means an infra
+            # failure shows up as an INFRA entry in the report, distinct from
+            # a DUT failure, rather than taking the process down.
+            res = {"trace": [], "regs": {}, "mem": {}, "cov": [], "errors": None,
+                  "status": None, "cycles": None, "txns": None, "checks": None,
+                  "ops": None, "errlines": [], "rc": -1,
+                  "infra_error": f"{type(e).__name__}: {e}"}
+        return job, res
 
     results = []
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:

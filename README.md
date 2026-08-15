@@ -83,7 +83,7 @@ All 10 catalogued defects are rejected by the model's own invariants
 directed eviction race) and 12 randomly generated ones, each replayed across 13
 stall/skew configurations and judged four independent ways.
 
-**Functional coverage** — **81/85 legal bins, 95.3%**, with group F (the
+**Functional coverage** — **81/82 legal bins, 98.8%**, with group F (the
 transient-window corner events) at **12/12**. No illegal bin was ever hit; the
 coverage model treats that as a failure, not a gap.
 
@@ -205,3 +205,32 @@ cd model && python run_litmus.py -k MP --all
   white-box probes into cache arrays that real silicon does not have, and one is
   a pure liveness kill. `mutate.py` grades kills by class and reports them
   separately rather than averaging them into a single score.
+* **Five checks in `bus_protocol_checker.v` have never fired.** `PH`
+  (phase-sequence), `ACT` (`bus_active` consistency), `GNT` (grant validity),
+  `SUP` (multiple simultaneous suppliers) and `STRV` (starvation) all have zero
+  hits across every mutant and the whole litmus regression — confirmed by
+  grepping `results/mutation.json`. For PH/ACT/GNT this is structural: no
+  mutant in the catalog touches the phase FSM, `bus_active`, or the arbiter's
+  request-wiring, so those checks currently audit logic nothing perturbs. SUP
+  is a near-miss — the one mutant that duplicates a line (`GETS_ALWAYS_E`)
+  puts the duplicate in E, which `HAS_DATA` excludes from supplying, so it
+  trips `EXCL`/`SWMR`/`DV1` instead. STRV's 2000-cycle threshold is simply
+  longer than any run: the whole regression totals 96,362 cycles, roughly 170
+  per test, and `ARB_FIXED_PRIO` (the mutant built to starve a core) is caught
+  by the bus checker's tighter `FAIR` bound (`NCORE` grants) long before `age`
+  could climb that far. A targeted mutant for each — a stuck phase register, a
+  `bus_active` stuck-at, two owners answering one snoop, a request that never
+  clears — is the honest next step; inventing one badly risks a checker that
+  looks qualified without being qualified, which is worse than leaving the gap
+  named. `HANG` (op-count-not-retired) is in the same position for a different
+  reason: `mutate.py`'s docstring used to claim it was the only thing that
+  could see `ARB_FIXED_PRIO`, but the recorded run shows `FAIR` catches it
+  first every time, so `HANG` has never actually killed a mutant either.
+* **`NCORE=4` is a real `define but not a real parameter.** The RTL, the
+  checkers and Layer 0 are genuinely `NCORE`-generic — they loop `0..NCORE-1`.
+  `tb_cluster.v`'s program-loading and result-dump tasks and the Python driver
+  (`litmus.py`, `run_litmus.py`) are not: they are four hand-written cases,
+  one per core, coupled to the RTL's core count only by everyone happening to
+  write 4. Changing `NCORE` would compile and simulate a cluster with a
+  different core count and silently stop loading, or reporting, the results
+  for whichever cores the testbench does not name.

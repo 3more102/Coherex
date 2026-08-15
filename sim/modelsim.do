@@ -52,10 +52,21 @@ if {![file exists rtl/coherex_defs.vh]} {
 if {[file exists work]} { vdel -all -lib work }
 vlib work
 
-set RTL {rtl/mesi_l1_cache.v rtl/coherence_bus.v rtl/mem_model.v \
-         rtl/coherex_cluster.v}
-set TB  {tb/core_bfm.v tb/coherence_checker.v tb/bus_protocol_checker.v \
-         tb/cov_collector.v tb/tb_cluster.v}
+# Read from sim/sources.txt rather than hand-listing files here: that is the
+# same list model/simrun.py builds the regression from and run_icarus.sh now
+# reads too, so this flow can no longer silently compile a different DUT than
+# the one the regression - and the SVA layer's own claim to be checked against
+# the current design - actually runs.
+set RTL {}
+set TB  {}
+set SRC_FH [open "sim/sources.txt" r]
+while {[gets $SRC_FH SRC_LINE] >= 0} {
+    set SRC_LINE [string trim [lindex [split $SRC_LINE "#"] 0]]
+    if {$SRC_LINE eq ""} { continue }
+    if {[lindex $SRC_LINE 0] eq "RTL"} { lappend RTL [lindex $SRC_LINE 1] }
+    if {[lindex $SRC_LINE 0] eq "TB"}  { lappend TB  [lindex $SRC_LINE 1] }
+}
+close $SRC_FH
 
 # +define+SVA pulls the assertion module into the testbench; +incdir+rtl finds
 # coherex_defs.vh, which every one of these files includes.

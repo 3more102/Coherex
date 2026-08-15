@@ -78,13 +78,13 @@ by a 3-cycle atomic bus.
 
 ## Functional coverage
 
-**81/85 legal bins, 95.3%. PASS**
+**81/82 legal bins, 98.8%. PASS**
 
 | Group | What it crosses | Covered |
 |---|---|---|
 | A | state occupancy | 8/8 — 100% |
 | B | state transitions | 16/16 — 100% |
-| C | snooped state × bus command | 20/23 — 87.0% |
+| C | snooped state × bus command | 20/20 — 100% |
 | D | local request state × load/store | 10/10 — 100% |
 | E | bus command × shared × data source | 10/11 — 90.9% |
 | F | named corner events | **12/12 — 100%** |
@@ -97,7 +97,12 @@ coherence protocol.
 **No illegal bin was ever hit.** The coverage model marks protocol-unreachable
 bins using the same tables the protocol is defined in, and treats a hit on one
 as a failure rather than a gap. That turns coverage from a progress bar into a
-checker.
+checker. Group C used to carry three bins — a cache observed in E, M or MI
+while a UPG for the same line passed on the bus — misclassified as merely
+uncovered rather than illegal. All three mean a sharer and an owner coexisting,
+which SWMR/EXCL (both proven at Layer 0) forbid; a real violation landing in
+one of them would have shown up as ordinary coverage progress instead of
+tripping this check. They are illegal bins now, and correctly show zero hits.
 
 Two findings came out of the coverage model itself:
 
