@@ -176,11 +176,32 @@ def judge(test, res, oracle):
                               + sc_oracle.fmt_outcome(outcome, tregs, addrs)))
 
     # ---- SC_AX : acyclicity of the observed execution graph ---------------
-    evs = sc_oracle.build_events(res["trace"])
-    ok, errs, _ = sc_oracle.sc_axiom_check(evs)
-    if not ok:
-        for e in errs:
-            fails.append((f"SC_AX:{e.split()[0]}", e))
+    # An acyclic graph of a missing or different program is no evidence
+    # about this run. Match every memory commit to its per-core program
+    # before checking the observed values. Loads may legally return
+    # different results, but stores have fixed tags in the litmus program.
+    expected = {
+        t: [(op.kind, op.addr, op.val if op.kind == "ST" else None)
+            for op in th if op.kind in ("LD", "ST")]
+        for t, th in enumerate(test.threads)
+    }
+    actual = defaultdict(list)
+    for _, core, kind, addr, val in res["trace"]:
+        actual[core].append((kind, addr, val if kind == "ST" else None))
+    mismatched = [
+        core for core in sorted(set(expected) | set(actual))
+        if actual.get(core, []) != expected.get(core, [])
+    ]
+    for core in mismatched:
+        fails.append(("SC_AX:TRACE",
+                      f"core{core} commits {actual.get(core, [])}, "
+                      f"expected {expected.get(core, [])}"))
+    if not mismatched:
+        evs = sc_oracle.build_events(res["trace"])
+        ok, errs, _ = sc_oracle.sc_axiom_check(evs)
+        if not ok:
+            for e in errs:
+                fails.append((f"SC_AX:{e.split()[0]}", e))
 
     return fails, outcome
 
