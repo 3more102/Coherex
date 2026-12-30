@@ -206,6 +206,18 @@ GROUP_TITLE = {
 }
 
 
+# Exact counter schema of cov_collector.v's dump, including zero-valued bins.
+# The cluster has four cores (SPEC.md §1), so G spans 0..4.
+EXPECTED_BINS = (
+    {("A", a) for a in S.STATE_NAME}
+    | {("B", a, b) for a in S.STATE_NAME for b in S.STATE_NAME}
+    | {("C", a, b) for a in S.STATE_NAME for b in S.CMD_NAME}
+    | {("D", a, b) for a in range(len(D_NAME)) for b in (0, 1)}
+    | {("E", a, b, c) for a in S.CMD_NAME for b in (0, 1) for c in (0, 1)}
+    | {("F", a) for a in range(len(F_NAME))}
+    | {("G", a) for a in range(5)}
+)
+
 # ---------------------------------------------------------------------------
 # Analysis
 # ---------------------------------------------------------------------------
@@ -216,16 +228,33 @@ def parse_coverage(cov):
     """
     if isinstance(cov, dict) and "coverage" in cov:
         cov = cov["coverage"]
+    if not isinstance(cov, dict):
+        raise ValueError("coverage must be a bin dictionary")
     out = {}
     for k, v in cov.items():
-        parts = k.split() if isinstance(k, str) else list(k)
-        out[(parts[0],) + tuple(int(x) for x in parts[1:])] = int(v)
+        try:
+            parts = k.split() if isinstance(k, str) else list(k)
+            key = (parts[0],) + tuple(int(x) for x in parts[1:])
+        except (IndexError, TypeError, ValueError) as exc:
+            raise ValueError(f"invalid coverage bin {k!r}") from exc
+        if key not in EXPECTED_BINS:
+            raise ValueError(f"unknown coverage bin {k!r}")
+        if key in out:
+            raise ValueError(f"duplicate coverage bin {k!r}")
+        if type(v) is not int or v < 0:
+            raise ValueError(f"invalid coverage count for {k!r}: {v!r}")
+        out[key] = v
     return out
 
 
 def analyse(cov):
     """Return a per-group summary plus the two lists that actually matter."""
     cov = parse_coverage(cov)
+    missing_bins = sorted(EXPECTED_BINS - cov.keys())
+    # Account for every bin in the denominator, but retain a distinct
+    # missing-record failure: absence is not evidence of a zero count.
+    for key in missing_bins:
+        cov[key] = 0
     groups = {}
     illegal_hit = []
     required_missing = []
@@ -258,12 +287,13 @@ def analyse(cov):
         "groups": groups,
         "illegal_hit": illegal_hit,
         "required_missing": required_missing,
+        "missing_bins": missing_bins,
         "legal_bins": legal,
         "legal_hit": legal_hit,
         "pct": (100.0 * legal_hit / legal) if legal else 0.0,
         # An illegal bin with a count is a functional failure, so it fails the
         # coverage report the same way a broken assertion fails a test.
-        "pass": not illegal_hit and not required_missing,
+        "pass": not illegal_hit and not required_missing and not missing_bins,
     }
 
 
@@ -295,6 +325,12 @@ def print_report(rep, show_bins=False):
               f"reached states the protocol forbids:")
         for key, count in rep["illegal_hit"]:
             print(f"    {bin_name(key):<44} {count}")
+
+    if rep["missing_bins"]:
+        print(f"\n  COVERAGE RECORDS MISSING ({len(rep['missing_bins'])}) - "
+              "the collector report is incomplete:")
+        for key in rep["missing_bins"]:
+            print(f"    {bin_name(key)}")
 
     if rep["required_missing"]:
         print(f"\n  REQUIRED BINS NOT HIT ({len(rep['required_missing'])}) - "
@@ -333,6 +369,7 @@ def main(argv=None):
             "legal_hit": rep["legal_hit"],
             "illegal_hit": [[bin_name(k), c] for k, c in rep["illegal_hit"]],
             "required_missing": [bin_name(k) for k in rep["required_missing"]],
+            "missing_bins": [bin_name(k) for k in rep["missing_bins"]],
             "groups": {g: {"legal": r["legal"], "legal_hit": r["legal_hit"],
                            "pct": round(r["pct"], 1)}
                        for g, r in rep["groups"].items()},
