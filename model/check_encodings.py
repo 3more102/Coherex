@@ -30,23 +30,32 @@ import mesi_spec as S
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFS = os.path.join(ROOT, "rtl", "coherex_defs.vh")
 
-# `define NAME  3'd5     /  `define NAME 4  /  `define NAME 4'd15
+# Match complete unsigned integer literals, not the prefix of an expression.
+# A sized literal that overflows its declared width would be truncated by
+# Verilog, and must not be admitted as the untruncated Python integer.
 _RE_DEF = re.compile(
-    r"^\s*`define\s+(\w+)\s+(?:\d+\s*'\s*[dbh])?([0-9a-fA-F]+)\b")
+    r"^\s*`define\s+(\w+)\s+"
+    r"(?:(\d[\d_]*)\s*'\s*([bBoOdDhH])\s*)?([0-9a-fA-F_]+)\s*$"
+)
+_RADIX = {"b": 2, "o": 8, "d": 10, "h": 16}
 
 
 def parse_defs(path=DEFS):
-    """Pull the integer `defines out of the Verilog header."""
+    """Pull non-truncated unsigned integer defines out of the Verilog header."""
     out = {}
     with open(path) as fh:
         for ln in fh:
-            m = _RE_DEF.match(ln)
+            m = _RE_DEF.fullmatch(ln.split("//", 1)[0].strip())
             if not m:
                 continue
-            name, val = m.group(1), m.group(2)
-            base = 16 if "'h" in ln.split("//")[0] else 2 if "'b" in ln.split("//")[0] else 10
+            name, width, radix, digits = m.groups()
             try:
-                out[name] = int(val, base)
+                value = int(digits.replace("_", ""), _RADIX[radix.lower()] if radix else 10)
+                if width is not None:
+                    bits = int(width.replace("_", ""))
+                    if bits <= 0 or value.bit_length() > bits:
+                        continue
+                out[name] = value
             except ValueError:
                 pass
     return out
@@ -153,6 +162,15 @@ def main():
         if name.startswith(prefixes) and name not in exp and name not in width_macros:
             problems.append(f"{name}: defined in RTL (={defs[name]}) but the "
                             f"model never expects it - dead or unwired encoding")
+
+    # Declared signal widths must also hold every expected state/command/phase.
+    # Otherwise valid literal encodings are truncated when stored in the RTL.
+    for prefix, width_name in (("ST_", "ST_W"), ("CMD_", "CMD_W"), ("PH_", "PH_W")):
+        width = defs.get(width_name)
+        needed = max(v.bit_length() for k, v in exp.items() if k.startswith(prefix))
+        if width is None or width < needed:
+            problems.append(f"{width_name}: {width!r} cannot represent all {prefix} encodings "
+                            f"(requires at least {needed} bits)")
 
     check_geometry(defs, problems)
 

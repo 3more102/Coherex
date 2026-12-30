@@ -42,6 +42,10 @@ jobs:
         working-directory: model
         run: python mesi_model_check.py --caches 2 3 4 --bugs --json ../results/layer0.json
 
+      - name: Encoding literal regression
+        working-directory: model
+        run: python -m unittest discover -s tests -p test_encoding_literals.py
+
       # Proves the oracle reproduces the published outcome counts for the
       # classic litmus tests. The oracle is the reference the whole of Layer 2
       # is judged against, so it does not get to go unchecked.
