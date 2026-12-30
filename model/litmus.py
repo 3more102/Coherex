@@ -93,14 +93,29 @@ class LitmusTest:
 
     def _assign_store_values(self):
         """Give every store a globally unique non-zero tag."""
-        n = 1
-        for th in self.threads:
-            for op in th:
-                if op.kind == "ST" and op.val is None:
-                    op.val = n
-                    n += 1
-                elif op.kind == "ST":
-                    n = max(n, op.val + 1)
+        stores = [op for th in self.threads for op in th if op.kind == "ST"]
+        max_tag = (1 << 14) - 1
+        if len(stores) > max_tag:
+            raise ValueError("too many stores for unique non-zero tags")
+        if len({id(op) for op in stores}) != len(stores):
+            raise ValueError("each store occurrence must have its own Op")
+
+        # Reserve every explicit tag first, including stores in later threads.
+        # A conflicting tag would make reads-from reconstruction ambiguous.
+        reserved = set()
+        for op in stores:
+            if op.val is None:
+                continue
+            if not isinstance(op.val, int) or not 1 <= op.val <= max_tag:
+                raise ValueError(f"invalid non-zero store tag {op.val!r}")
+            if op.val in reserved:
+                raise ValueError(f"duplicate store tag {op.val}")
+            reserved.add(op.val)
+
+        available = (tag for tag in range(1, max_tag + 1) if tag not in reserved)
+        for op in stores:
+            if op.val is None:
+                op.val = next(available)
 
     @property
     def nthreads(self):
