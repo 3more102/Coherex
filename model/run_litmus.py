@@ -207,6 +207,22 @@ def regress(tests, image=None, configs=DEFAULT_CONFIGS, defines=(), jobs=8,
     """
     t0 = time.time()
 
+    # Test names key the program images, SC oracles and final report. Check
+    # both the original identity and its normalized program directory before
+    # building or writing any images; otherwise different tests can overwrite
+    # one another (e.g. "group/test" and "group_test").
+    tests = list(tests)
+    names = set()
+    directories = set()
+    for test in tests:
+        if test.name in names:
+            raise ValueError(f"duplicate test name: {test.name!r}")
+        names.add(test.name)
+        directory = os.path.normcase(os.path.abspath(_prog_dir(test)))
+        if directory in directories:
+            raise ValueError(f"duplicate program directory for test: {test.name!r}")
+        directories.add(directory)
+
     if image is None:
         image, log = simrun.build(defines=defines, name=name, quiet=not verbose)
         if image is None:
