@@ -113,10 +113,14 @@ def summarise(bug, rep):
         # outcome and it fails the layer until it is fixed.
         return {"bug": bug, "killed": False, "build_failed": True,
                 "grade": "BUILD FAILED", "checks": {}, "classes": [],
+                "infra_failures": 0,
                 "build_log": (rep.get("build_log", "") or "").strip()[-400:],
                 "tests_failed": 0, "tests_total": 0, "runs": 0}
 
     checks = dict(rep["checks_failed"])
+    # Transport/simulator-infrastructure errors never exercised the DUT.
+    # They cannot qualify a mutant, even if every run failed that way.
+    infra_failures = checks.pop("INFRA", 0)
     killed = bool(checks)
     classes = sorted({check_class(c) for c in checks})
     tests_failed = rep["tests_total"] - rep["tests_pass"]
@@ -134,6 +138,7 @@ def summarise(bug, rep):
 
     return {
         "bug": bug, "killed": killed, "build_failed": False,
+        "infra_failures": infra_failures,
         "checks": checks, "classes": classes, "grade": grade,
         "tests_failed": tests_failed, "tests_total": rep["tests_total"],
         "runs": rep["runs"], "seconds": rep["seconds"],
@@ -168,13 +173,16 @@ def qualify(tests, configs=None, jobs=8, bugs=None, verbose=True):
         rec["rtl_only"] = bug in RTL_ONLY
         records.append(rec)
         if verbose:
-            print(f"{'KILLED' if rec['killed'] else 'SURVIVED':<9} "
-                  f"{rec.get('grade', '-')}")
+            outcome = ("INCOMPLETE" if rec["infra_failures"] else
+                       "KILLED" if rec["killed"] else "SURVIVED")
+            print(f"{outcome:<9} {rec.get('grade', '-')}")
 
     killed = [r for r in records if r["killed"]]
     broken = [r for r in records if r.get("build_failed")]
+    infra_failures = sum(r["infra_failures"] for r in records)
     return {
         "build_failures": len(broken),
+        "infra_failures": infra_failures,
         "baseline_pass": True,
         "tests": len(tests),
         "configs": len(configs),
@@ -184,7 +192,7 @@ def qualify(tests, configs=None, jobs=8, bugs=None, verbose=True):
         "total": len(records),
         "score": round(100.0 * len(killed) / len(records), 1) if records else 0.0,
         "seconds": round(time.time() - t0, 1),
-        "pass": len(killed) == len(records),
+        "pass": len(killed) == len(records) and not infra_failures,
     }
 
 
@@ -207,6 +215,7 @@ def print_report(rep):
         chk = ", ".join(f"{k}({v})" for k, v in sorted(r["checks"].items()))
         tag = "BUG_" + r["bug"]
         outcome = "NOBUILD" if r.get("build_failed") else \
+                  "INCOMPLETE" if r.get("infra_failures") else \
                   ("KILLED" if r["killed"] else "SURVIVED")
         print(f"  {tag:<22} {outcome:<9} "
               f"{r.get('grade', '-'):<14} "
@@ -222,8 +231,17 @@ def print_report(rep):
             print(f"    BUG_{r['bug']}")
             print(f"      {r.get('build_log', '')}")
 
+    if rep.get("infra_failures"):
+        print(f"\n  {rep['infra_failures']} INFRASTRUCTURE-FAILED RUN(S) - "
+              "qualification is incomplete, not DUT evidence:")
+        for r in rep["mutants"]:
+            if r.get("infra_failures"):
+                print(f"    BUG_{r['bug']}: {r['infra_failures']} run(s); "
+                      f"DUT kill evidence={'yes' if r['killed'] else 'no'}")
+
     survivors = [r for r in rep["mutants"]
-                 if not r["killed"] and not r.get("build_failed")]
+                 if not r["killed"] and not r.get("build_failed")
+                 and not r.get("infra_failures")]
     if survivors:
         print(f"\n  {len(survivors)} SURVIVOR(S) - each one is a hole in the "
               f"verification, not a property of the design:")

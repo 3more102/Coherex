@@ -39,6 +39,10 @@ jobs:
       #
       # Anything less than 11/11 fails the job. A survivor is a hole in the
       # verification, not a tolerable score.
+      - name: Mutation verdict regression
+        working-directory: model
+        run: python -m unittest discover -s tests -p test_mutation_infrastructure.py
+
       - name: Mutation qualification
         working-directory: model
         run: python mutate.py -c 4 -j $(nproc)
