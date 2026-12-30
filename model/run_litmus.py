@@ -149,6 +149,10 @@ def judge(test, res, oracle):
         parts = ln.split()
         tag = parts[1] if len(parts) > 1 else "?"
         fails.append((f"INV:{tag}", ln))
+    if res.get("summary_issues"):
+        fails.append(("INV:SUMMARY", "; ".join(res["summary_issues"])))
+    if res["status"] == "PASS" and res["errors"] != 0:
+        fails.append(("INV:SUMMARY", f"STATUS PASS contradicts ERRORS {res['errors']}"))
     if res["status"] != "PASS" and not res["errlines"]:
         fails.append(("INV", f"STATUS {res['status']}, ERRORS {res['errors']}"))
 

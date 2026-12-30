@@ -272,7 +272,9 @@ def parse(out):
     """Turn a simulation log into a structured result."""
     res = {"trace": [], "regs": {}, "mem": {}, "cov": [], "errors": None,
            "status": None, "cycles": None, "txns": None, "checks": None,
-           "ops": None, "errlines": []}
+           "ops": None, "errlines": [], "summary_issues": []}
+    summary_tags = {"ERRORS", "STATUS", "CYCLES", "TXNS", "CHECKS", "OPS"}
+    seen_summary = set()
     for ln in out.splitlines():
         ln = ln.strip()
         m = _RE_TRACE.match(ln)
@@ -292,22 +294,39 @@ def parse(out):
         if m:
             res["cov"].append((m.group(1), *[int(x) for x in m.group(2).split()]))
             continue
-        # Order matters: "ERRORS 0" also startswith("ERROR"), so the summary
-        # line has to be claimed before the per-error line test runs.
-        if ln.startswith("ERRORS "):
-            res["errors"] = int(ln.split()[1])
-        elif ln.startswith("ERROR "):
+        parts = ln.split()
+        if not parts:
+            continue
+        tag = parts[0]
+        if tag in summary_tags:
+            if tag in seen_summary:
+                res["summary_issues"].append(f"duplicate {tag} line")
+                continue
+            seen_summary.add(tag)
+            try:
+                if tag == "STATUS":
+                    if len(parts) != 2 or parts[1] not in ("PASS", "FAIL"):
+                        raise ValueError()
+                    value = parts[1]
+                elif tag == "OPS":
+                    if len(parts) != 5:
+                        raise ValueError()
+                    value = [int(x) for x in parts[1:]]
+                    if any(v < 0 for v in value):
+                        raise ValueError()
+                else:
+                    if len(parts) != 2:
+                        raise ValueError()
+                    value = int(parts[1])
+                    if value < 0:
+                        raise ValueError()
+                res[tag.lower()] = value
+            except ValueError:
+                res["summary_issues"].append(f"malformed {tag} line")
+        elif tag == "ERROR":
             res["errlines"].append(ln)
-        elif ln.startswith("STATUS "):
-            res["status"] = ln.split()[1]
-        elif ln.startswith("CYCLES "):
-            res["cycles"] = int(ln.split()[1])
-        elif ln.startswith("TXNS "):
-            res["txns"] = int(ln.split()[1])
-        elif ln.startswith("CHECKS "):
-            res["checks"] = int(ln.split()[1])
-        elif ln.startswith("OPS "):
-            res["ops"] = [int(x) for x in ln.split()[1:]]
+    for tag in sorted(summary_tags - seen_summary):
+        res["summary_issues"].append(f"missing {tag} line")
     return res
 
 
