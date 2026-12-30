@@ -115,9 +115,14 @@ class LitmusTest:
 # Assembler
 # ---------------------------------------------------------------------------
 def encode(op_code, rd, addr, imm):
-    assert 0 <= addr < (1 << 10), f"address 0x{addr:x} out of range"
-    assert 0 <= imm < (1 << 14), f"store value {imm} out of range"
-    return ((op_code & 0xF) << 28) | ((rd & 0xF) << 24) | ((addr & 0x3FF) << 14) | (imm & 0x3FFF)
+    # All four fields must be admitted before packing. Masks otherwise turn
+    # out-of-range operands into a different valid instruction, and asserts
+    # would disappear under Python's -O flag.
+    for name, value, width in (("opcode", op_code, 4), ("register", rd, 4),
+                               ("address", addr, 10), ("store value", imm, 14)):
+        if not 0 <= value < (1 << width):
+            raise ValueError(f"{name} {value} out of range for {width} bits")
+    return (op_code << 28) | (rd << 24) | (addr << 14) | imm
 
 
 def assemble(ops):
@@ -133,7 +138,8 @@ def assemble(ops):
         else:
             raise ValueError(op.kind)
     words.append(encode(OP_HALT, 0, 0, 0))
-    assert len(words) <= PROG_WORDS, "program too long"
+    if len(words) > PROG_WORDS:
+        raise ValueError("program too long")
     # Pad the image out to the full program memory: $readmemh warns loudly
     # about a short file, and a regression that prints warnings on every run
     # trains you to stop reading them.
